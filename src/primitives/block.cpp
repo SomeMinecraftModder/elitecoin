@@ -6,14 +6,38 @@
 #include <primitives/block.h>
 
 #include <hash.h>
+#include <streams.h>
+#include <crypto/yespower/yespower.h>
 #include <tinyformat.h>
 
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 
 uint256 CBlockHeader::GetHash() const
 {
-    return (HashWriter{} << *this).GetHash();
+    // ELITE consensus: Yespower 1.0, N=2048, r=32, personalization="ELITE".
+    // Serialize the exact 80-byte Bitcoin-style block header before hashing.
+    static constexpr uint8_t personalization[] = {'E', 'L', 'I', 'T', 'E'};
+    static const yespower_params_t params{
+        YESPOWER_1_0,
+        2048,
+        32,
+        personalization,
+        sizeof(personalization),
+    };
+
+    DataStream serialized;
+    serialized << *this;
+
+    yespower_binary_t output{};
+    if (yespower_tls(serialized.data(), serialized.size(), &params, &output) != 0) {
+        throw std::runtime_error("ELITE Yespower proof-of-work hashing failed");
+    }
+
+    uint256 hash;
+    std::copy(std::begin(output.uc), std::end(output.uc), hash.begin());
+    return hash;
 }
 
 std::string CBlock::ToString() const
