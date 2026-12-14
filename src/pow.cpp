@@ -16,9 +16,12 @@
 unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nHeight, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
-    assert(nHeight > 0);
+    assert(pindexLast->nHeight >= 1);
+    assert(nHeight > 1);
     assert(params.nASERTHalfLife > 0);
-    const CBlockIndex* anchor = pindexLast->GetAncestor(0);
+    // Anchor to the first mined block rather than the fixed genesis timestamp.
+    // This lets the network start later without remaining permanently behind schedule.
+    const CBlockIndex* anchor = pindexLast->GetAncestor(1);
     assert(anchor != nullptr);
 
     const int64_t time_diff = nTime - anchor->GetBlockTime();
@@ -81,6 +84,8 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
     // ASERT adjusts every block relative to the genesis anchor. Keep the
     // explicit regtest no-retargeting behavior for deterministic test mining.
     if (params.fPowNoRetargeting) return pindexLast->nBits;
+    // The first mined block inherits the genesis target; ASERT begins with block 2.
+    if (params.fPowUseASERT && pindexLast->nHeight == 0) return pindexLast->nBits;
     if (params.fPowUseASERT) {
         const int next_height = pindexLast->nHeight + 1;
         const int64_t next_time = pblock ? pblock->GetBlockTime() : pindexLast->GetBlockTime() + params.nPowTargetSpacing;
