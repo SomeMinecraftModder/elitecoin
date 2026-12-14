@@ -1,17 +1,29 @@
 // Copyright (c) 2026 The Elitecoin developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or https://opensource.org/license/mit.
+
 #include <qt/miningpage.h>
+
 #include <qt/clientmodel.h>
+#include <qt/walletmodel.h>
+
 #include <interfaces/node.h>
 #include <univalue.h>
+
 #include <QFont>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QMetaObject>
+#include <QPushButton>
+#include <QSpinBox>
 #include <QTimer>
 #include <QVBoxLayout>
+
 #include <exception>
+#include <string>
 
 MiningPage::MiningPage(QWidget* parent)
     : QWidget(parent),
@@ -21,7 +33,12 @@ MiningPage::MiningPage(QWidget* parent)
       m_difficulty(new QLabel(tr("—"), this)),
       m_network_hashrate(new QLabel(tr("—"), this)),
       m_mempool(new QLabel(tr("—"), this)),
-      m_backend_notice(new QLabel(this))
+      m_backend_notice(new QLabel(this)),
+      m_local_status(new QLabel(tr("Mining is stopped."), this)),
+      m_address(new QLineEdit(this)),
+      m_max_tries(new QSpinBox(this)),
+      m_start_button(new QPushButton(tr("Start mining"), this)),
+      m_stop_button(new QPushButton(tr("Stop"), this))
 {
     auto* layout = new QVBoxLayout(this);
     auto* heading = new QLabel(tr("ELITE Mining"), this);
@@ -30,7 +47,8 @@ MiningPage::MiningPage(QWidget* parent)
     heading_font.setBold(true);
     heading->setFont(heading_font);
     layout->addWidget(heading);
-    auto* description = new QLabel(tr("Monitor the Elite network and proof-of-work conditions from your wallet."), this);
+
+    auto* description = new QLabel(tr("Mine ELITE using the node's built-in generatetoaddress RPC and its consensus Yespower proof-of-work implementation."), this);
     description->setWordWrap(true);
     layout->addWidget(description);
 
@@ -44,14 +62,43 @@ MiningPage::MiningPage(QWidget* parent)
     layout->addWidget(stats_box);
 
     auto* mining_box = new QGroupBox(tr("Mining controls"), this);
-    auto* mining_layout = new QVBoxLayout(mining_box);
+    auto* mining_layout = new QFormLayout(mining_box);
+
+    m_address->setPlaceholderText(tr("ELITE address for block rewards"));
+    m_address->setToolTip(tr("The address passed to generatetoaddress. Use an address belonging to this wallet."));
+    mining_layout->addRow(tr("Reward address"), m_address);
+
+    m_max_tries->setRange(1000, 1000000);
+    m_max_tries->setSingleStep(10000);
+    m_max_tries->setValue(50000);
+    m_max_tries->setToolTip(tr("Maximum nonce attempts per RPC request. Smaller batches make Stop more responsive."));
+    mining_layout->addRow(tr("Attempts per batch"), m_max_tries);
+
+    auto* buttons = new QHBoxLayout();
+    buttons->addWidget(m_start_button);
+    buttons->addWidget(m_stop_button);
+    mining_layout->addRow(buttons);
+    mining_layout->addRow(tr("Miner status"), m_local_status);
+
     m_backend_notice->setWordWrap(true);
-    m_backend_notice->setText(tr("This page currently monitors network mining statistics. A local Yespower mining worker is not yet exposed by the node, so mining cannot be started or stopped here. No mining is running from this page."));
-    mining_layout->addWidget(m_backend_notice);
+    m_backend_notice->setText(tr("Mining uses generatetoaddress in repeated bounded batches. Stop takes effect after the current RPC batch completes."));
+    mining_layout->addRow(m_backend_notice);
     layout->addWidget(mining_box);
     layout->addStretch();
+
+    m_stop_button->setEnabled(false);
+    connect(m_start_button, &QPushButton::clicked, this, &MiningPage::startMining);
+    connect(m_stop_button, &QPushButton::clicked, this, &MiningPage::stopMining);
     connect(m_refresh_timer, &QTimer::timeout, this, &MiningPage::refresh);
     m_refresh_timer->start(5000);
+}
+
+MiningPage::~MiningPage()
+{
+    m_stop_mining.store(true);
+    if (m_mining_thread.joinable()) {
+        m_mining_thread.join();
+    }
 }
 
 void MiningPage::setClientModel(ClientModel* model)
@@ -60,26 +107,122 @@ void MiningPage::setClientModel(ClientModel* model)
     refresh();
 }
 
+void MiningPage::setWalletModel(WalletModel* model)
+{
+    m_wallet_model = model;
+}
+
+void MiningPage::setMiningUiState(bool mining)
+{
+    m_start_button->setEnabled(!mining);
+    m_stop_button->setEnabled(mining);
+    m_address->setEnabled(!mining);
+    m_max_tries->setEnabled(!mining);
+}
+
+void MiningPage::startMining()
+{
+    if (!m_client_model || !m_wallet_model) {
+        m_local_status->setText(tr("Wallet or node is unavailable."));
+        return;
+    }
+
+    const QString address = m_address->text().trimmed();
+    if (!m_wallet_model->validateAddress(address)) {
+        m_local_status->setText(tr("Enter a valid ELITE reward address."));
+        return;
+    }
+
+    if (m_mining_thread.joinable()) {
+        m_mining_thread.join();
+    }
+
+    const int max_tries = m_max_tries->value();
+    interfaces::Node* node = &m_client_model->node();
+    const std::string reward_address = address.toStdString();
+    m_stop_mining.store(false);
+    setMiningUiState(true);
+    m_local_status->setText(tr("Starting Yespower miner…"));
+
+    m_mining_thread = std::thread([this, node, reward_address, max_tries] {
+        int blocks_found = 0;
+        QString final_status = tr("Mining stopped.");
+        while (!m_stop_mining.load()) {
+            try {
+                UniValue params(UniValue::VARR);
+                params.push_back(1);
+                params.push_back(reward_address);
+                params.push_back(max_tries);
+
+                const UniValue result = node->executeRpc("generatetoaddress", params, "");
+                if (result.isArray() && result.size() > 0) {
+                    ++blocks_found;
+                    const QString status = tr("Found %1 block(s). Continuing to mine…").arg(blocks_found);
+                    QMetaObject::invokeMethod(this, [this, status] {
+                        m_local_status->setText(status);
+                        refresh();
+                    }, Qt::QueuedConnection);
+                } else {
+                    const QString status = tr("Searching… %1 block(s) found").arg(blocks_found);
+                    QMetaObject::invokeMethod(this, [this, status] {
+                        m_local_status->setText(status);
+                    }, Qt::QueuedConnection);
+                }
+            } catch (const std::exception& e) {
+                final_status = tr("Mining RPC error: %1").arg(QString::fromLocal8Bit(e.what()));
+                break;
+            }
+        }
+
+        if (m_stop_mining.load()) {
+            final_status = tr("Mining stopped. %1 block(s) found.").arg(blocks_found);
+        } else if (blocks_found > 0 && final_status == tr("Mining stopped.")) {
+            final_status = tr("Mining finished. %1 block(s) found.").arg(blocks_found);
+        }
+
+        QMetaObject::invokeMethod(this, [this, final_status] {
+            setMiningUiState(false);
+            m_local_status->setText(final_status);
+            refresh();
+        }, Qt::QueuedConnection);
+    });
+}
+
+void MiningPage::stopMining()
+{
+    m_stop_mining.store(true);
+    m_local_status->setText(tr("Stopping after the current RPC batch…"));
+    m_stop_button->setEnabled(false);
+}
+
 void MiningPage::refresh()
 {
     if (!m_client_model) {
         m_status->setText(tr("Node unavailable"));
         return;
     }
+
     try {
         UniValue params(UniValue::VARR);
         const UniValue info = m_client_model->node().executeRpc("getmininginfo", params, "");
         const UniValue blockchain = m_client_model->node().executeRpc("getblockchaininfo", params, "");
         m_status->setText(tr("Connected"));
-        if (blockchain.exists("blocks")) m_height->setText(QString::number(blockchain["blocks"].getInt<int>()));
-        if (info.exists("difficulty")) m_difficulty->setText(QString::fromStdString(info["difficulty"].write()));
+
+        if (blockchain.exists("blocks")) {
+            m_height->setText(QString::number(blockchain["blocks"].getInt<int>()));
+        }
+        if (info.exists("difficulty")) {
+            m_difficulty->setText(QString::fromStdString(info["difficulty"].write()));
+        }
         if (info.exists("networkhashps")) {
             const double hashes = info["networkhashps"].get_real();
             const double scaled = hashes >= 1e9 ? hashes / 1e9 : hashes >= 1e6 ? hashes / 1e6 : hashes >= 1e3 ? hashes / 1e3 : hashes;
             const QString units = hashes >= 1e9 ? tr(" GH/s") : hashes >= 1e6 ? tr(" MH/s") : hashes >= 1e3 ? tr(" kH/s") : tr(" H/s");
             m_network_hashrate->setText(QString::number(scaled, 'f', 2) + units);
         }
-        if (info.exists("pooledtx")) m_mempool->setText(QString::number(info["pooledtx"].getInt<int>()));
+        if (info.exists("pooledtx")) {
+            m_mempool->setText(QString::number(info["pooledtx"].getInt<int>()));
+        }
     } catch (const std::exception& e) {
         m_status->setText(tr("RPC error"));
         m_backend_notice->setText(tr("Could not read mining statistics from the node: %1").arg(QString::fromLocal8Bit(e.what())));
