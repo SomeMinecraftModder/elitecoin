@@ -32,6 +32,7 @@ public:
 private Q_SLOTS:
     void refresh();
     void startMining();
+    void generateRewardAddress();
     void stopMining();
 
 private:
@@ -48,6 +49,7 @@ private:
     QLabel* m_backend_notice{nullptr};
     QLabel* m_local_status{nullptr};
     QLineEdit* m_address{nullptr};
+    QPushButton* m_generate_address_button{nullptr};
     QSpinBox* m_max_tries{nullptr};
     QPushButton* m_start_button{nullptr};
     QPushButton* m_stop_button{nullptr};
