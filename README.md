@@ -21,7 +21,7 @@ Elitecoin is an independent proof-of-work cryptocurrency based on the Bitcoin Co
 | Bech32 prefix | `elite` |
 | Mainnet DNS seeds | None configured |
 
-The initial subsidy is distributed using integer arithmetic. The subsidies in blocks 1 through 1,051,200 sum to exactly 1,000 ELITE and are non-increasing. Tail emission begins at block height 1,051,201; the genesis block has no spendable subsidy. Transaction fees are additional to the block subsidy.
+Block 1 inherits the genesis proof-of-work target; ASERT anchors to block 1 and adjusts every subsequent block, avoiding a permanent startup-time offset if the first miner joins after genesis. The initial subsidy is distributed using integer arithmetic. The subsidies in blocks 1 through 1,051,200 sum to exactly 1,000 ELITE and are non-increasing. Tail emission begins at block height 1,051,201; the genesis block has no spendable subsidy. Transaction fees are additional to the block subsidy.
 
 ## Building
 
