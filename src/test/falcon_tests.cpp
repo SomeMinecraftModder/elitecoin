@@ -4,8 +4,6 @@
 
 #include <crypto/falcon.h>
 
-#include <oqs/oqs.h>
-
 #include <boost/test/unit_test.hpp>
 
 #include <array>
@@ -43,7 +41,7 @@ BOOST_AUTO_TEST_CASE(falcon_padded_512_round_trip)
     BOOST_CHECK(!falcon::Verify(truncated_signature, message, public_key));
 
     // The secret-key buffer is caller-owned; wipe it before releasing it.
-    OQS_MEM_cleanse(secret_key.data(), secret_key.size());
+    falcon::ClearSecretKey(secret_key);
 }
 
 BOOST_AUTO_TEST_CASE(falcon_padded_512_rejects_wrong_key_sizes)
