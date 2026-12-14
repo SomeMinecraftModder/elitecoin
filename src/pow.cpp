@@ -11,10 +11,70 @@
 #include <uint256.h>
 #include <util/check.h>
 
+// Calculate the next target using the canonical BCH ASERT approximation.
+// The chain's genesis block is the immutable anchor (height 0, its timestamp and nBits).
+unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nHeight, const Consensus::Params& params)
+{
+    assert(pindexLast != nullptr);
+    assert(nHeight > 0);
+    assert(params.nASERTHalfLife > 0);
+    const CBlockIndex* anchor = pindexLast->GetAncestor(0);
+    assert(anchor != nullptr);
+
+    const int64_t time_diff = nTime - anchor->GetBlockTime();
+    const int64_t height_diff = static_cast<int64_t>(nHeight - anchor->nHeight);
+    const int64_t ideal_time = params.nPowTargetSpacing * height_diff;
+    // Heights and timestamps are bounded by their consensus types, so this
+    // fixed-point multiplication remains within int64_t for supported chains.
+    const int64_t exponent = ((time_diff - ideal_time) * 65536) / params.nASERTHalfLife;
+
+    // Split the signed 16.16 exponent using floor division, leaving frac in [0, 65535].
+    int64_t shifts = exponent / 65536;
+    int64_t frac_signed = exponent % 65536;
+    if (frac_signed < 0) {
+        --shifts;
+        frac_signed += 65536;
+    }
+    const uint64_t frac = static_cast<uint64_t>(frac_signed);
+
+    // Integer polynomial approximation to 2^(frac/65536), rounded at bit 48.
+    const uint64_t factor = 65536 + ((
+        195766423245049ULL * frac +
+        971821376ULL * frac * frac +
+        5127ULL * frac * frac * frac +
+        (1ULL << 47)) >> 48);
+
+    arith_uint256 target;
+    target.SetCompact(anchor->nBits);
+    target *= factor;
+    target >>= 16;
+
+    const arith_uint256 pow_limit = UintToArith256(params.powLimit);
+    if (shifts > 0) {
+        if (shifts >= 256) return pow_limit.GetCompact();
+        target <<= static_cast<unsigned int>(shifts);
+    } else if (shifts < 0) {
+        if (shifts <= -256) target = 0;
+        else target >>= static_cast<unsigned int>(-shifts);
+    }
+    if (target == 0) target = 1;
+    if (target > pow_limit) target = pow_limit;
+    return target.GetCompact();
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
     unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
+
+    // ASERT adjusts every block relative to the genesis anchor. Keep the
+    // explicit regtest no-retargeting behavior for deterministic test mining.
+    if (params.fPowNoRetargeting) return pindexLast->nBits;
+    if (params.fPowUseASERT) {
+        const int next_height = pindexLast->nHeight + 1;
+        const int64_t next_time = pblock ? pblock->GetBlockTime() : pindexLast->GetBlockTime() + params.nPowTargetSpacing;
+        return CalculateASERT(pindexLast, next_time, next_height, params);
+    }
 
     // Only change once per difficulty adjustment interval
     if ((pindexLast->nHeight+1) % params.DifficultyAdjustmentInterval() != 0)
@@ -88,6 +148,7 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
 // or decrease beyond the permitted limits.
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
 {
+    if (params.fPowNoRetargeting || params.fPowUseASERT) return true;
     if (params.fPowAllowMinDifficultyBlocks) return true;
 
     if (height % params.DifficultyAdjustmentInterval() == 0) {
