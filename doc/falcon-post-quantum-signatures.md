@@ -70,12 +70,12 @@ SHA256(TaggedHash("ELITE/FalconSighash") ||
        tx_version_i32_le ||
        lock_time_u32_le ||
        input_index_u32_le ||
-       input_count_compactsize ||
+       input_count_u32_le ||
        for each input in transaction order:
            prevout_txid_32 || prevout_index_u32_le || sequence_u32_le ||
        spent_output_amount_i64_le ||
        spent_output_script_compactsize || spent_output_script ||
-       output_count_compactsize ||
+       output_count_u32_le ||
        for each output in transaction order:
            output_amount_i64_le ||
            output_script_compactsize || output_script)

@@ -89,7 +89,6 @@ add_library(bitcoin_consensus STATIC EXCLUDE_FROM_ALL
   script/interpreter.cpp
   script/script.cpp
   script/script_error.cpp
-  script/falcon_sighash.cpp
   uint256.cpp
 )
 target_link_libraries(bitcoin_consensus
@@ -98,6 +97,10 @@ target_link_libraries(bitcoin_consensus
     bitcoin_crypto
     secp256k1
 )
+
+if(ENABLE_FALCON)
+  target_sources(bitcoin_consensus PRIVATE script/falcon_sighash.cpp)
+endif()
 
 if(WITH_ZMQ)
   add_subdirectory(zmq)
