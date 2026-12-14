@@ -53,7 +53,7 @@ unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nH
 
     const arith_uint256 pow_limit = UintToArith256(params.powLimit);
     if (shifts > 0) {
-        if (shifts >= 256) return pow_limit.GetCompact();
+        if (shifts >= 256 || target > (pow_limit >> static_cast<unsigned int>(shifts))) return pow_limit.GetCompact();
         target <<= static_cast<unsigned int>(shifts);
     } else if (shifts < 0) {
         if (shifts <= -256) target = 0;
