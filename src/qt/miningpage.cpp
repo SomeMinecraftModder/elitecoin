@@ -38,9 +38,9 @@ MiningPage::MiningPage(QWidget* parent)
       m_local_status(new QLabel(tr("Mining is stopped."), this)),
       m_address(new QLineEdit(this)),
       m_generate_address_button(new QPushButton(tr("Generate wallet address"), this)),
+      m_blocks(new QSpinBox(this)),
       m_max_tries(new QSpinBox(this)),
-      m_start_button(new QPushButton(tr("Start mining"), this)),
-      m_stop_button(new QPushButton(tr("Stop"), this))
+      m_start_button(new QPushButton(tr("Generate blocks"), this))
 {
     auto* layout = new QVBoxLayout(this);
     auto* heading = new QLabel(tr("ELITE Mining"), this);
@@ -50,7 +50,7 @@ MiningPage::MiningPage(QWidget* parent)
     heading->setFont(heading_font);
     layout->addWidget(heading);
 
-    auto* description = new QLabel(tr("Mine ELITE using the node's built-in generatetoaddress RPC and its consensus Yespower proof-of-work implementation."), this);
+    auto* description = new QLabel(tr("Generate ELITE blocks through the node's built-in generatetoaddress RPC and its consensus Yespower proof-of-work implementation."), this);
     description->setWordWrap(true);
     layout->addWidget(description);
 
@@ -73,35 +73,33 @@ MiningPage::MiningPage(QWidget* parent)
     address_row->addWidget(m_generate_address_button);
     mining_layout->addRow(tr("Reward address"), address_row);
 
+    m_blocks->setRange(1, 100);
+    m_blocks->setValue(1);
+    mining_layout->addRow(tr("Blocks to generate"), m_blocks);
+
     m_max_tries->setRange(1000, 1000000);
     m_max_tries->setSingleStep(10000);
     m_max_tries->setValue(50000);
     m_max_tries->setToolTip(tr("Maximum nonce attempts per RPC request. Smaller batches make Stop more responsive."));
     mining_layout->addRow(tr("Attempts per batch"), m_max_tries);
 
-    auto* buttons = new QHBoxLayout();
-    buttons->addWidget(m_start_button);
-    buttons->addWidget(m_stop_button);
-    mining_layout->addRow(buttons);
+    mining_layout->addRow(m_start_button);
     mining_layout->addRow(tr("Miner status"), m_local_status);
 
     m_backend_notice->setWordWrap(true);
-    m_backend_notice->setText(tr("Mining uses generatetoaddress in repeated bounded batches. Stop takes effect after the current RPC batch completes."));
+    m_backend_notice->setText(tr("This calls generatetoaddress once. It is a bounded block-generation RPC, not a persistent pool miner; the node searches at most the configured number of nonce attempts per request."));
     mining_layout->addRow(m_backend_notice);
     layout->addWidget(mining_box);
     layout->addStretch();
 
-    m_stop_button->setEnabled(false);
     connect(m_start_button, &QPushButton::clicked, this, &MiningPage::startMining);
     connect(m_generate_address_button, &QPushButton::clicked, this, &MiningPage::generateRewardAddress);
-    connect(m_stop_button, &QPushButton::clicked, this, &MiningPage::stopMining);
     connect(m_refresh_timer, &QTimer::timeout, this, &MiningPage::refresh);
     m_refresh_timer->start(5000);
 }
 
 MiningPage::~MiningPage()
 {
-    m_stop_mining.store(true);
     if (m_mining_thread.joinable()) {
         m_mining_thread.join();
     }
@@ -140,9 +138,9 @@ void MiningPage::generateRewardAddress()
 void MiningPage::setMiningUiState(bool mining)
 {
     m_start_button->setEnabled(!mining);
-    m_stop_button->setEnabled(mining);
     m_address->setEnabled(!mining);
     m_generate_address_button->setEnabled(!mining && m_wallet_model != nullptr);
+    m_blocks->setEnabled(!mining);
     m_max_tries->setEnabled(!mining);
 }
 
@@ -163,62 +161,32 @@ void MiningPage::startMining()
         m_mining_thread.join();
     }
 
+    const int blocks = m_blocks->value();
     const int max_tries = m_max_tries->value();
     interfaces::Node* node = &m_client_model->node();
     const std::string reward_address = address.toStdString();
-    m_stop_mining.store(false);
     setMiningUiState(true);
-    m_local_status->setText(tr("Starting Yespower miner…"));
+    m_local_status->setText(tr("Generating blocks with Yespower…"));
 
-    m_mining_thread = std::thread([this, node, reward_address, max_tries] {
-        int blocks_found = 0;
-        QString final_status = tr("Mining stopped.");
-        while (!m_stop_mining.load()) {
-            try {
-                UniValue params(UniValue::VARR);
-                params.push_back(1);
-                params.push_back(reward_address);
-                params.push_back(max_tries);
-
-                const UniValue result = node->executeRpc("generatetoaddress", params, "");
-                if (result.isArray() && result.size() > 0) {
-                    ++blocks_found;
-                    const QString status = tr("Found %1 block(s). Continuing to mine…").arg(blocks_found);
-                    QMetaObject::invokeMethod(this, [this, status] {
-                        m_local_status->setText(status);
-                        refresh();
-                    }, Qt::QueuedConnection);
-                } else {
-                    const QString status = tr("Searching… %1 block(s) found").arg(blocks_found);
-                    QMetaObject::invokeMethod(this, [this, status] {
-                        m_local_status->setText(status);
-                    }, Qt::QueuedConnection);
-                }
-            } catch (const std::exception& e) {
-                final_status = tr("Mining RPC error: %1").arg(QString::fromLocal8Bit(e.what()));
-                break;
-            }
+    m_mining_thread = std::thread([this, node, reward_address, max_tries, blocks] {
+        QString final_status;
+        try {
+            UniValue params(UniValue::VARR);
+            params.push_back(blocks);
+            params.push_back(reward_address);
+            params.push_back(max_tries);
+            const UniValue result = node->executeRpc("generatetoaddress", params, "");
+            const int blocks_found = result.isArray() ? static_cast<int>(result.size()) : 0;
+            final_status = tr("RPC completed: %1 block(s) generated.").arg(blocks_found);
+        } catch (const std::exception& e) {
+            final_status = tr("Mining RPC error: %1").arg(QString::fromLocal8Bit(e.what()));
         }
-
-        if (m_stop_mining.load()) {
-            final_status = tr("Mining stopped. %1 block(s) found.").arg(blocks_found);
-        } else if (blocks_found > 0 && final_status == tr("Mining stopped.")) {
-            final_status = tr("Mining finished. %1 block(s) found.").arg(blocks_found);
-        }
-
         QMetaObject::invokeMethod(this, [this, final_status] {
             setMiningUiState(false);
             m_local_status->setText(final_status);
             refresh();
         }, Qt::QueuedConnection);
     });
-}
-
-void MiningPage::stopMining()
-{
-    m_stop_mining.store(true);
-    m_local_status->setText(tr("Stopping after the current RPC batch…"));
-    m_stop_button->setEnabled(false);
 }
 
 void MiningPage::refresh()
