@@ -41,6 +41,7 @@ WalletView::WalletView(WalletModel* wallet_model, const PlatformStyle* _platform
     overviewPage = new OverviewPage(platformStyle);
     overviewPage->setWalletModel(walletModel);
     miningPage = new MiningPage(this);
+    miningPage->setWalletModel(walletModel);
 
     transactionsPage = new QWidget(this);
     QVBoxLayout *vbox = new QVBoxLayout();
