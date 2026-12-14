@@ -76,6 +76,8 @@ add_library(bitcoin_consensus STATIC EXCLUDE_FROM_ALL
   consensus/tx_check.cpp
   hash.cpp
   primitives/block.cpp
+  crypto/yespower/yespower-opt.c
+  crypto/yespower/sha256.c
   primitives/transaction.cpp
   pubkey.cpp
   script/interpreter.cpp
