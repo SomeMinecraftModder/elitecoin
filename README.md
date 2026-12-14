@@ -1,79 +1,61 @@
-Elitecoin integration/staging tree
-=====================================
+# Elitecoin (ELITE)
 
-https://bitcoincore.org
+Elitecoin is an independent proof-of-work cryptocurrency based on the Bitcoin Core codebase. It has its own mainnet genesis block, network magic, ports, address prefixes, block subsidy schedule, and difficulty adjustment.
 
-For an immediately usable, binary version of the Elitecoin software, see
-https://bitcoincore.org/en/download/.
+> **Experimental software.** ELITE is intended for a small group of friends. It has not been independently audited, and its consensus changes have not yet completed a full build and test cycle. Do not use it to store funds of value.
 
-What is Elitecoin?
----------------------
+## Mainnet parameters
 
-Elitecoin connects to the Elitecoin peer-to-peer network to download and fully
-validate blocks and transactions. It also includes a wallet and graphical user
-interface, which can be optionally built.
+| Parameter | Value |
+|---|---:|
+| Ticker | ELITE |
+| Base unit precision | 8 decimal places |
+| Block target spacing | 30 seconds |
+| Difficulty adjustment | ASERT, recalculated every block |
+| ASERT half-life | 3,600 seconds |
+| ASERT anchor | Genesis block |
+| Initial emission | Exactly 1,000 ELITE over 1,051,200 blocks |
+| Tail emission | 0.0001 ELITE per block, forever |
+| P2P port | 19333 |
+| RPC port | 19332 |
+| Bech32 prefix | `elite` |
+| Mainnet DNS seeds | None configured |
 
-Further information about Bitcoin Core is available in the [doc folder](/doc).
+The initial subsidy is distributed using integer arithmetic. The first 1,051,200 block subsidies sum to exactly 1,000 ELITE and are non-increasing. Tail emission begins at block height 1,051,200. Transaction fees are additional to the block subsidy.
 
-License
--------
+## Building
 
-Elitecoin is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/license/MIT.
+Follow the platform-specific instructions in [doc/build-unix.md](doc/build-unix.md), [doc/build-windows.md](doc/build-windows.md), or [doc/build-osx.md](doc/build-osx.md). The project retains the upstream Bitcoin Core build system and dependencies.
 
-Development Process
--------------------
+After building, start the node with:
 
-The `master` branch is regularly built (see `doc/build-*.md` for instructions) and tested, but it is not guaranteed to be
-completely stable. [Tags](https://github.com/bitcoin/bitcoin/tags) are created
-regularly from release branches to indicate new official, stable release versions of Elitecoin.
+```sh
+./build/bin/bitcoind -daemon
+./build/bin/bitcoin-cli getblockchaininfo
+```
 
-The https://github.com/bitcoin-core/gui repository is used exclusively for the
-development of the GUI. Its master branch is identical in all monotree
-repositories. Release branches and tags do not exist, so please do not fork
-that repository unless it is for development reasons.
+The executable names are retained from the upstream build system. The default chain is ELITE mainnet. Since no public seed nodes exist yet, connect nodes manually with `-addnode=HOST:19333` or configure peers in `elitecoin.conf`.
 
-The contribution workflow is described in [CONTRIBUTING.md](CONTRIBUTING.md)
-and useful hints for developers can be found in [doc/developer-notes.md](doc/developer-notes.md).
+Example configuration:
 
-Testing
--------
+```ini
+server=1
+daemon=1
+rpcuser=choose-a-local-user
+rpcpassword=choose-a-long-random-password
+listen=1
+port=19333
+rpcport=19332
+```
 
-Testing and code review is the bottleneck for development; we get more pull
-requests than we can review and test on short notice. Please be patient and help out by testing
-other people's pull requests, and remember this is a security-critical project where any mistake might cost people
-lots of money.
+Do not expose RPC to the public internet.
 
-### Automated Testing
+## Testing
 
-Developers are strongly encouraged to write [unit tests](src/test/README.md) for new code, and to
-submit new unit tests for old code. Unit tests can be compiled and run
-(assuming they weren't disabled during the generation of the build system) with: `ctest`. Further details on running
-and extending unit tests can be found in [/src/test/README.md](/src/test/README.md).
+Use the upstream unit-test and functional-test instructions in [src/test/README.md](src/test/README.md) and [test/README.md](test/README.md). In particular, run the `pow_tests` and `validation_tests` suites after building.
 
-There are also [regression and integration tests](/test), written
-in Python.
-These tests can be run (if the [test dependencies](/test) are installed) with: `build/test/functional/test_runner.py`
-(assuming `build` is your build directory).
+The `regtest`, `test`, `testnet4`, and `signet` chain modes are inherited development networks and are not separate ELITE public networks. Mainnet is the ELITE network configuration.
 
-The CI (Continuous Integration) systems make sure that every pull request is tested on Windows, Linux, and macOS.
-The CI must pass on all commits before merge to avoid unrelated CI failures on new pull requests.
+## License
 
-### Manual Quality Assurance (QA) Testing
-
-Changes should be tested by somebody other than the developer who wrote the
-code. This is especially important for large or high-risk changes. It is useful
-to add a test plan to the pull request description if testing the changes is
-not straightforward.
-
-Translations
-------------
-
-Changes to translations as well as new translations can be submitted to
-[Bitcoin Core's Transifex page](https://explore.transifex.com/bitcoin/bitcoin/).
-
-Translations are periodically pulled from Transifex and merged into the git repository. See the
-[translation process](doc/translation_process.md) for details on how this works.
-
-**Important**: We do not accept translation changes as GitHub pull requests because the next
-pull from Transifex would automatically overwrite them again.
+Elitecoin is released under the MIT license. See [COPYING](COPYING).
