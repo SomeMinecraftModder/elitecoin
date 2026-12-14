@@ -5,6 +5,7 @@
 #include <arith_uint256.h>
 #include <chain.h>
 #include <chainparams.h>
+#include <crypto/yespower/yespower.h>
 #include <pow.h>
 #include <test/util/random.h>
 #include <test/util/common.h>
@@ -14,6 +15,35 @@
 #include <boost/test/unit_test.hpp>
 
 BOOST_FIXTURE_TEST_SUITE(pow_tests, BasicTestingSetup)
+
+BOOST_AUTO_TEST_CASE(yespower_1_0_reference_vector)
+{
+    // Openwall/yespower TESTS-OK vector: YESPOWER_1_0, N=2048, r=32,
+    // no personalization, input byte i = i * 3.
+    uint8_t input[80];
+    for (size_t i = 0; i < sizeof(input); ++i) input[i] = i * 3;
+
+    const yespower_params_t params{
+        YESPOWER_1_0,
+        2048,
+        32,
+        nullptr,
+        0,
+    };
+    static constexpr uint8_t expected[32] = {
+        0xd5, 0xef, 0xb8, 0x13, 0xcd, 0x26, 0x3e, 0x9b,
+        0x34, 0x54, 0x01, 0x30, 0x23, 0x3c, 0xbb, 0xc6,
+        0xa9, 0x21, 0xfb, 0xff, 0x34, 0x31, 0xe5, 0xec,
+        0x1a, 0x1a, 0xbd, 0xe2, 0xae, 0xa6, 0xff, 0x4d,
+    };
+
+    yespower_binary_t output{};
+    BOOST_REQUIRE_EQUAL(yespower_tls(input, sizeof(input), &params, &output), 0);
+    for (size_t i = 0; i < sizeof(expected); ++i) {
+        BOOST_CHECK_EQUAL(output.uc[i], expected[i]);
+    }
+}
+
 
 /* Test calculation of next difficulty target with no constraints applying */
 BOOST_AUTO_TEST_CASE(get_next_work)
