@@ -314,13 +314,13 @@ BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
     arith_uint256 easier_target;
     base_target.SetCompact(anchor.nBits);
     easier_target.SetCompact(easier_bits);
-    BOOST_CHECK_EQUAL(easier_target, base_target * 2);
+    BOOST_CHECK(easier_target == base_target * 2);
 
     // One half-life early halves the target (doubles the difficulty).
     const unsigned int harder_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 - consensus.nASERTHalfLife, 1, consensus);
     arith_uint256 harder_target;
     harder_target.SetCompact(harder_bits);
-    BOOST_CHECK_EQUAL(harder_target, base_target / 2);
+    BOOST_CHECK(harder_target == base_target / 2);
 }
 
 BOOST_AUTO_TEST_CASE(elite_genesis_proof_of_work)
