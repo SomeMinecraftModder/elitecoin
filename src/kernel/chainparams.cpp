@@ -152,9 +152,9 @@ public:
         m_assumed_chain_state_size = 0;
 
         const CScript elite_genesis_script = CScript() << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"_hex << OP_CHECKSIG;
-        genesis = CreateGenesisBlock("ELITECOIN - Launching an independent chain", elite_genesis_script, 1765730000, 113873, 0x1e7fffff, 1, 0);
+        genesis = CreateGenesisBlock("ELITECOIN - Launching an independent chain", elite_genesis_script, 1797278400, 63470, 0x1e7fffff, 1, 0);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"000062e87ccdd2842ec47f92c4f374f26620fd74caefca41888367a0422528ad"});
+        assert(consensus.hashGenesisBlock == uint256{"000065f2a8bc1d9498c269a90bd6c692fd2f6da98449e7611c674658a80beed7"});
         assert(genesis.hashMerkleRoot == uint256{"b57259366a30b803f0494710398dfa6645e3bc97766493b6390a0f3005e8e56a"});
 
         // Note that of those which support the service bits prefix, most only support a subset of
