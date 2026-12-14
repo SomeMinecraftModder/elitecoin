@@ -7,7 +7,6 @@ add_library(bitcoin_crypto STATIC EXCLUDE_FROM_ALL
   chacha20.cpp
   chacha20poly1305.cpp
   hex_base.cpp
-  falcon.cpp
   hkdf_sha256_32.cpp
   hmac_sha256.cpp
   hmac_sha512.cpp
@@ -27,8 +26,13 @@ add_library(bitcoin_crypto STATIC EXCLUDE_FROM_ALL
 target_link_libraries(bitcoin_crypto
   PRIVATE
     core_interface
-    OQS::oqs
+
 )
+
+if(ENABLE_FALCON)
+  target_sources(bitcoin_crypto PRIVATE falcon.cpp)
+  target_link_libraries(bitcoin_crypto PRIVATE OQS::oqs)
+endif()
 
 if(HAVE_SSE41)
   target_compile_definitions(bitcoin_crypto PRIVATE ENABLE_SSE41)
