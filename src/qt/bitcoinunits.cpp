@@ -10,7 +10,7 @@
 #include <QStringList>
 
 
-static constexpr auto MAX_DIGITS_BTC = 16;
+static constexpr auto MAX_DIGITS_ELITE = 16;
 
 BitcoinUnits::BitcoinUnits(QObject *parent):
         QAbstractListModel(parent),
@@ -31,10 +31,10 @@ QList<BitcoinUnit> BitcoinUnits::availableUnits()
 QString BitcoinUnits::longName(Unit unit)
 {
     switch (unit) {
-    case Unit::BTC: return QString("BTC");
-    case Unit::mBTC: return QString("mBTC");
-    case Unit::uBTC: return QString::fromUtf8("µBTC (bits)");
-    case Unit::SAT: return QString("Satoshi (sat)");
+    case Unit::BTC: return QString("ELITE");
+    case Unit::mBTC: return QString("mELITE");
+    case Unit::uBTC: return QString::fromUtf8("µELITE (bits)");
+    case Unit::SAT: return QString("Base unit (unit)");
     } // no default case, so the compiler can warn about missing cases
     AssertUnreachable();
 }
@@ -45,7 +45,7 @@ QString BitcoinUnits::shortName(Unit unit)
     case Unit::BTC: return longName(unit);
     case Unit::mBTC: return longName(unit);
     case Unit::uBTC: return QString("bits");
-    case Unit::SAT: return QString("sat");
+    case Unit::SAT: return QString("unit");
     } // no default case, so the compiler can warn about missing cases
     AssertUnreachable();
 }
@@ -53,10 +53,10 @@ QString BitcoinUnits::shortName(Unit unit)
 QString BitcoinUnits::description(Unit unit)
 {
     switch (unit) {
-    case Unit::BTC: return QString("Bitcoins");
-    case Unit::mBTC: return QString("Milli-Bitcoins (1 / 1" THIN_SP_UTF8 "000)");
-    case Unit::uBTC: return QString("Micro-Bitcoins (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
-    case Unit::SAT: return QString("Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case Unit::BTC: return QString("ELITE");
+    case Unit::mBTC: return QString("Milli-ELITE (1 / 1" THIN_SP_UTF8 "000)");
+    case Unit::uBTC: return QString("Micro-ELITE (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case Unit::SAT: return QString("Base unit (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000" THIN_SP_UTF8 " ELITE)");
     } // no default case, so the compiler can warn about missing cases
     AssertUnreachable();
 }
