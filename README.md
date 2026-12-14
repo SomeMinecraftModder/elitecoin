@@ -13,7 +13,7 @@ Elitecoin is an independent proof-of-work cryptocurrency based on the Bitcoin Co
 | Block target spacing | 30 seconds |
 | Difficulty adjustment | ASERT, recalculated every block |
 | ASERT half-life | 3,600 seconds |
-| ASERT anchor | Genesis block |
+| ASERT anchor | First mined block (height 1) |
 | Initial emission | Exactly 1,000 ELITE over 1,051,200 blocks |
 | Tail emission | 0.0001 ELITE per block, forever |
 | P2P port | 19333 |
