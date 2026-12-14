@@ -26,7 +26,9 @@ unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nH
     const int64_t ideal_time = params.nPowTargetSpacing * height_diff;
     // Heights and timestamps are bounded by their consensus types, so this
     // fixed-point multiplication remains within int64_t for supported chains.
-    const int64_t exponent = ((time_diff - ideal_time) * 65536) / params.nASERTHalfLife;
+    const int64_t exponent_numerator = (time_diff - ideal_time) * 65536;
+    int64_t exponent = exponent_numerator / params.nASERTHalfLife;
+    if (exponent_numerator < 0 && exponent_numerator % params.nASERTHalfLife != 0) --exponent; // Canonical floor division.
 
     // Split the signed 16.16 exponent using floor division, leaving frac in [0, 65535].
     int64_t shifts = exponent / 65536;
