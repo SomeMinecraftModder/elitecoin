@@ -119,9 +119,9 @@ Existing ECDSA/Schnorr keys and addresses must remain usable. This is an additiv
 
 ## 7. Implementation plan
 
-1. Pin and build liboqs 0.17.0 with the Falcon-padded-512 implementation enabled. The current C++ wrapper links against its exported `OQS::oqs` target; the dependency must be installed before configuring ELITE (`find_package(liboqs 0.17.0 CONFIG REQUIRED)`). Do not fetch crypto source at build time.
+1. Pin and build liboqs 0.17.0 with the Falcon-padded-512 implementation enabled. The current C++ wrapper links against its exported `OQS::oqs` target; the dependency must be installed before configuring ELITE (`find_package(liboqs 0.17.0 EXACT CONFIG REQUIRED)`). Do not fetch crypto source at build time.
 2. Freeze the exact profile, encoding, parameter set, and known-answer test vectors.
-3. Add a standalone Falcon crypto wrapper and round-trip / tamper-rejection unit tests. This branch now contains that wrapper in `src/crypto/falcon.{h,cpp}` and tests in `src/test/falcon_tests.cpp`.
+3. Add a standalone Falcon crypto wrapper and round-trip / tamper-rejection unit tests. This branch now contains that wrapper in `src/crypto/falcon.{h,cpp}` and tests in `src/test/falcon_tests.cpp`. Build them with `-DENABLE_FALCON=ON`; the default build remains independent of liboqs until the feature is fully integrated.
 4. Add the address/destination type and Bech32m encoding/decoding tests.
 5. Add witness-v2 verification and the new script opcodes behind a consensus deployment flag.
 6. Add wallet key storage, descriptor, RPC, GUI, PSBT and signing support.
