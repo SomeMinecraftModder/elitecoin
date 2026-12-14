@@ -5,6 +5,7 @@
 #include <crypto/falcon.h>
 
 #include <oqs/oqs.h>
+#include <oqs/sig_falcon.h>
 
 #include <algorithm>
 #include <memory>
