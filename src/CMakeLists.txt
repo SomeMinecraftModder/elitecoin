@@ -5,7 +5,7 @@
 include(AddWindowsResources)
 
 # ELITE's experimental Falcon signature implementation is provided by liboqs.
-find_package(liboqs CONFIG REQUIRED)
+find_package(liboqs 0.17.0 CONFIG REQUIRED)
 
 configure_file(${PROJECT_SOURCE_DIR}/cmake/bitcoin-build-config.h.in bitcoin-build-config.h USE_SOURCE_PERMISSIONS @ONLY)
 target_include_directories(core_interface INTERFACE
