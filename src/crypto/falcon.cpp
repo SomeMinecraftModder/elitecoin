@@ -5,6 +5,7 @@
 #include <crypto/falcon.h>
 
 #include <oqs/oqs.h>
+#include <oqs/sig.h>
 #include <oqs/sig_falcon.h>
 
 #include <algorithm>
@@ -59,6 +60,9 @@ bool Sign(std::span<unsigned char> signature,
           std::span<const unsigned char> secret_key)
 {
     signature_size = 0;
+    if (signature.size() == SIGNATURE_SIZE) {
+        OQS_MEM_cleanse(signature.data(), signature.size());
+    }
     if (signature.size() != SIGNATURE_SIZE || secret_key.size() != SECRET_KEY_SIZE) {
         return false;
     }
