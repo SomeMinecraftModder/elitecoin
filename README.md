@@ -21,7 +21,7 @@ Elitecoin is an independent proof-of-work cryptocurrency based on the Bitcoin Co
 | Bech32 prefix | `elite` |
 | Mainnet DNS seeds | None configured |
 
-The initial subsidy is distributed using integer arithmetic. The first 1,051,200 block subsidies sum to exactly 1,000 ELITE and are non-increasing. Tail emission begins at block height 1,051,200. Transaction fees are additional to the block subsidy.
+The initial subsidy is distributed using integer arithmetic. The subsidies in blocks 1 through 1,051,200 sum to exactly 1,000 ELITE and are non-increasing. Tail emission begins at block height 1,051,201; the genesis block has no spendable subsidy. Transaction fees are additional to the block subsidy.
 
 ## Building
 
@@ -34,7 +34,7 @@ After building, start the node with:
 ./build/bin/bitcoin-cli getblockchaininfo
 ```
 
-The executable names are retained from the upstream build system. The default chain is ELITE mainnet. Since no public seed nodes exist yet, connect nodes manually with `-addnode=HOST:19333` or configure peers in `elitecoin.conf`.
+The executable names are retained from the upstream build system. The default chain is ELITE mainnet. The default mainnet data directory is isolated under the Bitcoin data root at `elitecoin/`. Since no public seed nodes exist yet, connect nodes manually with `-addnode=HOST:19333` or configure peers in `elitecoin.conf`.
 
 Example configuration:
 
