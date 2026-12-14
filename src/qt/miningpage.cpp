@@ -4,6 +4,7 @@
 
 #include <qt/miningpage.h>
 
+#include <qt/addresstablemodel.h>
 #include <qt/clientmodel.h>
 #include <qt/walletmodel.h>
 
@@ -36,6 +37,7 @@ MiningPage::MiningPage(QWidget* parent)
       m_backend_notice(new QLabel(this)),
       m_local_status(new QLabel(tr("Mining is stopped."), this)),
       m_address(new QLineEdit(this)),
+      m_generate_address_button(new QPushButton(tr("Generate wallet address"), this)),
       m_max_tries(new QSpinBox(this)),
       m_start_button(new QPushButton(tr("Start mining"), this)),
       m_stop_button(new QPushButton(tr("Stop"), this))
@@ -66,7 +68,10 @@ MiningPage::MiningPage(QWidget* parent)
 
     m_address->setPlaceholderText(tr("ELITE address for block rewards"));
     m_address->setToolTip(tr("The address passed to generatetoaddress. Use an address belonging to this wallet."));
-    mining_layout->addRow(tr("Reward address"), m_address);
+    auto* address_row = new QHBoxLayout();
+    address_row->addWidget(m_address);
+    address_row->addWidget(m_generate_address_button);
+    mining_layout->addRow(tr("Reward address"), address_row);
 
     m_max_tries->setRange(1000, 1000000);
     m_max_tries->setSingleStep(10000);
@@ -88,6 +93,7 @@ MiningPage::MiningPage(QWidget* parent)
 
     m_stop_button->setEnabled(false);
     connect(m_start_button, &QPushButton::clicked, this, &MiningPage::startMining);
+    connect(m_generate_address_button, &QPushButton::clicked, this, &MiningPage::generateRewardAddress);
     connect(m_stop_button, &QPushButton::clicked, this, &MiningPage::stopMining);
     connect(m_refresh_timer, &QTimer::timeout, this, &MiningPage::refresh);
     m_refresh_timer->start(5000);
@@ -110,6 +116,25 @@ void MiningPage::setClientModel(ClientModel* model)
 void MiningPage::setWalletModel(WalletModel* model)
 {
     m_wallet_model = model;
+    m_generate_address_button->setEnabled(model != nullptr);
+}
+
+void MiningPage::generateRewardAddress()
+{
+    if (!m_wallet_model) {
+        m_local_status->setText(tr("Wallet is unavailable."));
+        return;
+    }
+
+    const QString address = m_wallet_model->getAddressTableModel()->addRow(
+        AddressTableModel::Receive, tr("Mining reward"), QString(),
+        m_wallet_model->wallet().getDefaultAddressType());
+    if (address.isEmpty()) {
+        m_local_status->setText(tr("Could not generate a reward address. Unlock the wallet and try again."));
+        return;
+    }
+    m_address->setText(address);
+    m_local_status->setText(tr("New wallet reward address generated."));
 }
 
 void MiningPage::setMiningUiState(bool mining)
@@ -117,6 +142,7 @@ void MiningPage::setMiningUiState(bool mining)
     m_start_button->setEnabled(!mining);
     m_stop_button->setEnabled(mining);
     m_address->setEnabled(!mining);
+    m_generate_address_button->setEnabled(!mining && m_wallet_model != nullptr);
     m_max_tries->setEnabled(!mining);
 }
 
