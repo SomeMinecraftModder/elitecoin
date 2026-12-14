@@ -1842,10 +1842,11 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
     if (nHeight < 0) return 0;
     if (nHeight >= INITIAL_EMISSION_BLOCKS) return TAIL_EMISSION;
 
-    const int64_t height{nHeight};
-    const int64_t emitted_before{height * INITIAL_EMISSION / INITIAL_EMISSION_BLOCKS};
-    const int64_t emitted_after{(height + 1) * INITIAL_EMISSION / INITIAL_EMISSION_BLOCKS};
-    return emitted_after - emitted_before;
+    const int64_t base_reward{INITIAL_EMISSION / INITIAL_EMISSION_BLOCKS};
+    const int64_t remainder{INITIAL_EMISSION % INITIAL_EMISSION_BLOCKS};
+    // Put the indivisible remainder in the earliest blocks. This keeps the
+    // schedule non-increasing while preserving the exact cumulative total.
+    return base_reward + (nHeight < remainder ? 1 : 0);
 }
 
 CoinsViews::CoinsViews(DBParams db_params, CoinsViewOptions options)
