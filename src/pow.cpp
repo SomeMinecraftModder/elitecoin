@@ -26,11 +26,11 @@ unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nH
     const int64_t ideal_time = params.nPowTargetSpacing * height_diff;
     // Heights and timestamps are bounded by their consensus types, so this
     // fixed-point multiplication remains within int64_t for supported chains.
-    const int64_t exponent_numerator = (time_diff - ideal_time) * 65536;
-    int64_t exponent = exponent_numerator / params.nASERTHalfLife;
-    if (exponent_numerator < 0 && exponent_numerator % params.nASERTHalfLife != 0) --exponent; // Canonical floor division.
+    // ASERT specifies truncation toward zero for this division.
+    const int64_t exponent = ((time_diff - ideal_time) * 65536) / params.nASERTHalfLife;
 
-    // Split the signed 16.16 exponent using floor division, leaving frac in [0, 65535].
+    // Split the signed 16.16 exponent using arithmetic-shift semantics,
+    // leaving frac in [0, 65535].
     int64_t shifts = exponent / 65536;
     int64_t frac_signed = exponent % 65536;
     if (frac_signed < 0) {
@@ -48,17 +48,26 @@ unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nH
 
     arith_uint256 target;
     target.SetCompact(anchor->nBits);
-    target *= factor;
-    target >>= 16;
+    // The mainnet proof-of-work limit is below 2^239, so multiplying any
+    // valid anchor target by the maximum 17-bit ASERT factor fits in 256 bits.
+    target *= static_cast<uint32_t>(factor);
 
     const arith_uint256 pow_limit = UintToArith256(params.powLimit);
     if (shifts > 0) {
-        if (shifts >= 256 || target > (pow_limit >> static_cast<unsigned int>(shifts))) return pow_limit.GetCompact();
-        target <<= static_cast<unsigned int>(shifts);
+        // Check the final (post-16.16) value before shifting to avoid overflow.
+        if (shifts >= 256) return pow_limit.GetCompact();
+        const unsigned int shift = static_cast<unsigned int>(shifts);
+        if (shift <= 16) {
+            if (target > (pow_limit << (16 - shift))) return pow_limit.GetCompact();
+        } else {
+            if (target > (pow_limit >> (shift - 16))) return pow_limit.GetCompact();
+        }
+        target <<= shift;
     } else if (shifts < 0) {
         if (shifts <= -256) target = 0;
         else target >>= static_cast<unsigned int>(-shifts);
     }
+    target >>= 16;
     if (target == 0) target = 1;
     if (target > pow_limit) target = pow_limit;
     return target.GetCompact();
