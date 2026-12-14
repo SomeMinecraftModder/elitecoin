@@ -25,6 +25,9 @@ inline constexpr unsigned int SIGNATURE_SIZE{666};
 [[nodiscard]] bool GenerateKeyPair(std::vector<unsigned char>& public_key,
                                    std::vector<unsigned char>& secret_key);
 
+/** Securely wipe a caller-owned secret-key buffer. */
+void ClearSecretKey(std::vector<unsigned char>& secret_key);
+
 /** Sign an arbitrary message. The caller must provide a 666-byte output buffer. */
 [[nodiscard]] bool Sign(std::span<unsigned char> signature,
                         std::size_t& signature_size,
