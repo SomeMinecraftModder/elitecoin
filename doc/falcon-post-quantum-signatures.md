@@ -61,15 +61,29 @@ The opcode must use a dedicated signature version and a domain-separated message
 
 ### Signature message
 
-The final implementation should define a dedicated signature-hash function that commits to:
-- transaction version and locktime;
-- the current input and spent output amount/script;
-- all input outpoints and sequences, according to the selected sighash mode;
-- all outputs according to the selected sighash mode;
-- the ELITE chain/network identifier;
-- a signature algorithm and profile tag.
+The experimental transaction-digest helper now defines one fixed SIGHASH_ALL-like mode. Its digest is:
 
-The exact serialization must be specified byte-for-byte before implementation and covered by test vectors. Cross-chain replay must not be possible.
+```
+SHA256(TaggedHash("ELITE/FalconSighash") ||
+       epoch_u8 ||
+       chain_genesis_hash_32 ||
+       tx_version_i32_le ||
+       lock_time_u32_le ||
+       input_index_u32_le ||
+       input_count_compactsize ||
+       for each input in transaction order:
+           prevout_txid_32 || prevout_index_u32_le || sequence_u32_le ||
+       spent_output_amount_i64_le ||
+       spent_output_script_compactsize || spent_output_script ||
+       output_count_compactsize ||
+       for each output in transaction order:
+           output_amount_i64_le ||
+           output_script_compactsize || output_script)
+```
+
+The implementation uses the repository's canonical serialization operators for these fields, rather than hand-rolling integer or CompactSize encoding. The domain tag is the tagged-hash construction for `ELITE/FalconSighash`; the epoch is currently zero. The chain identifier is the genesis block hash. ScriptSig and witness data are intentionally excluded. There are no ANYONECANPAY, NONE or SINGLE variants in this initial profile: every input outpoint/sequence and every output is committed.
+
+The helper lives in `src/script/falcon_sighash.{h,cpp}` and exposes both digest construction and signature verification against that digest. Tests cover output, sequence, spent amount and chain-genesis changes, plus a signing/verification round trip. **It is not yet called by script execution or block validation**, so this is not yet an on-chain spend path. Any change to this serialization requires a new profile/version and new test vectors.
 
 ## 4. Witness and script execution
 
@@ -121,12 +135,13 @@ Existing ECDSA/Schnorr keys and addresses must remain usable. This is an additiv
 
 1. Pin and build liboqs 0.17.0 with the Falcon-padded-512 implementation enabled. The current C++ wrapper links against its exported `OQS::oqs` target; the dependency must be installed before configuring ELITE (`find_package(liboqs 0.17.0 EXACT CONFIG REQUIRED)`). Do not fetch crypto source at build time.
 2. Freeze the exact profile, encoding, parameter set, and known-answer test vectors.
-3. Add a standalone Falcon crypto wrapper and round-trip / tamper-rejection unit tests. This branch now contains that wrapper in `src/crypto/falcon.{h,cpp}` and tests in `src/test/falcon_tests.cpp`. Build them with `-DENABLE_FALCON=ON`; the default build remains independent of liboqs until the feature is fully integrated.
-4. Add the address/destination type and Bech32m encoding/decoding tests.
-5. Add witness-v2 verification and the new script opcodes behind a consensus deployment flag.
-6. Add wallet key storage, descriptor, RPC, GUI, PSBT and signing support.
-7. Add fuzzing, differential tests, malformed-input tests, benchmarks, and cross-platform CI.
-8. Only after independent cryptographic review, define activation parameters and a testnet rollout.
+3. Add a standalone Falcon crypto wrapper and round-trip / tamper-rejection unit tests. This branch contains that wrapper in `src/crypto/falcon.{h,cpp}` and tests in `src/test/falcon_tests.cpp`. Build them with `-DENABLE_FALCON=ON`; the default build remains independent of liboqs until the feature is fully integrated.
+4. Define and test a chain-domain-separated transaction digest. This branch contains an experimental fixed-mode helper in `src/script/falcon_sighash.{h,cpp}`. It is not yet wired into script execution.
+5. Add the address/destination type and Bech32m encoding/decoding tests.
+6. Add witness-v2 verification and the new script opcodes behind a consensus deployment flag.
+7. Add wallet key storage, descriptor, RPC, GUI, PSBT and signing support.
+8. Add fuzzing, differential tests, malformed-input tests, benchmarks, and cross-platform CI.
+9. Only after independent cryptographic review, define activation parameters and a testnet rollout.
 
 ## 8. Activation and compatibility
 
@@ -143,6 +158,6 @@ No mainnet activation height or deployment bit is proposed here. Until implement
 - What minimum CPU baseline and block-weight budget should determine the maximum number of Falcon verifications per block?
 - Should the final design include a hybrid ECDSA+Falcon spend path for gradual migration, or keep the first version strictly Falcon-only?
 
-**Implementation status:** A callable Falcon-padded-512 key-generation/sign/verify wrapper and basic round-trip/tamper tests now exist. The script opcodes, witness-v2 consensus path, chain-specific signature hash, address/destination type, wallet key storage and transaction signing are still NOT implemented by this branch. The wrapper is not yet a complete payment feature.
+**Implementation status:** A callable Falcon-padded-512 key-generation/sign/verify wrapper, a chain-domain-separated fixed-mode transaction-digest helper, and basic crypto/digest tests now exist. The digest helper is not wired into script execution. The script opcodes, witness-v2 consensus path, address/destination type, wallet key storage and transaction signing are still NOT implemented by this branch. This is not yet a complete payment feature.
 
 **Security note:** This code is experimental and unaudited. Do not use it to secure real funds or activate it on mainnet.

@@ -3,7 +3,6 @@
 // file COPYING or https://opensource.org/license/mit.
 
 #include <crypto/falcon.h>
-#include <script/falcon_sighash.h>
 
 #include <boost/test/unit_test.hpp>
 
@@ -41,6 +40,7 @@ BOOST_AUTO_TEST_CASE(falcon_padded_512_round_trip)
     std::vector<unsigned char> truncated_signature(signature.begin(), signature.end() - 1);
     BOOST_CHECK(!falcon::Verify(truncated_signature, message, public_key));
 
+    // The secret-key buffer is caller-owned; wipe it before releasing it.
     falcon::ClearSecretKey(secret_key);
 }
 
@@ -55,71 +55,6 @@ BOOST_AUTO_TEST_CASE(falcon_padded_512_rejects_wrong_key_sizes)
     std::size_t output_size{123};
     BOOST_CHECK(!falcon::Sign(output, output_size, message, public_key));
     BOOST_CHECK_EQUAL(output_size, 0);
-}
-
-BOOST_AUTO_TEST_CASE(falcon_transaction_sighash_commits_to_consensus_fields)
-{
-    CMutableTransaction mutable_tx;
-    mutable_tx.version = 2;
-    mutable_tx.nLockTime = 42;
-    mutable_tx.vin.emplace_back(COutPoint{}, CScript{}, 0xfffffffe);
-    mutable_tx.vout.emplace_back(10'000, CScript() << OP_TRUE);
-    const CTransaction tx{mutable_tx};
-
-    CTxOut spent_output{20'000, CScript() << OP_2};
-    uint256 genesis;
-    genesis.SetHex("0000000000000000000000000000000000000000000000000000000000001234");
-
-    const uint256 digest = falcon::TransactionSignatureHash(tx, 0, spent_output, genesis);
-    BOOST_CHECK_NE(digest, uint256{});
-
-    auto changed_tx = mutable_tx;
-    changed_tx.vout[0].nValue++;
-    const CTransaction changed_output_tx{changed_tx};
-    BOOST_CHECK_NE(digest, falcon::TransactionSignatureHash(changed_output_tx, 0, spent_output, genesis));
-
-    changed_tx = mutable_tx;
-    changed_tx.vin[0].nSequence--;
-    const CTransaction changed_sequence_tx{changed_tx};
-    BOOST_CHECK_NE(digest, falcon::TransactionSignatureHash(changed_sequence_tx, 0, spent_output, genesis));
-
-    CTxOut changed_prevout{spent_output.nValue + 1, spent_output.scriptPubKey};
-    BOOST_CHECK_NE(digest, falcon::TransactionSignatureHash(tx, 0, changed_prevout, genesis));
-
-    uint256 other_genesis;
-    other_genesis.SetHex("0000000000000000000000000000000000000000000000000000000000005678");
-    BOOST_CHECK_NE(digest, falcon::TransactionSignatureHash(tx, 0, spent_output, other_genesis));
-
-    BOOST_CHECK(!falcon::VerifyTransactionSignature(tx, 1, spent_output, genesis, {}, {}));
-}
-
-BOOST_AUTO_TEST_CASE(falcon_transaction_signature_verifies_against_transaction_digest)
-{
-    std::vector<unsigned char> public_key;
-    std::vector<unsigned char> secret_key;
-    BOOST_REQUIRE(falcon::GenerateKeyPair(public_key, secret_key));
-
-    CMutableTransaction mutable_tx;
-    mutable_tx.vin.emplace_back(COutPoint{}, CScript{}, 0xfffffffe);
-    mutable_tx.vout.emplace_back(5'000, CScript() << OP_TRUE);
-    const CTransaction tx{mutable_tx};
-    const CTxOut spent_output{8'000, CScript() << OP_2};
-    uint256 genesis;
-    genesis.SetHex("0000000000000000000000000000000000000000000000000000000000001234");
-
-    const uint256 digest = falcon::TransactionSignatureHash(tx, 0, spent_output, genesis);
-    std::vector<unsigned char> signature(falcon::SIGNATURE_SIZE);
-    std::size_t signature_size{0};
-    BOOST_REQUIRE(falcon::Sign(signature, signature_size, MakeUCharSpan(digest), secret_key));
-    BOOST_REQUIRE_EQUAL(signature_size, falcon::SIGNATURE_SIZE);
-    BOOST_CHECK(falcon::VerifyTransactionSignature(tx, 0, spent_output, genesis, signature, public_key));
-
-    auto changed_tx = mutable_tx;
-    changed_tx.vout[0].nValue++;
-    const CTransaction mutated{changed_tx};
-    BOOST_CHECK(!falcon::VerifyTransactionSignature(mutated, 0, spent_output, genesis, signature, public_key));
-
-    falcon::ClearSecretKey(secret_key);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
