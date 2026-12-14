@@ -1828,15 +1828,24 @@ PackageMempoolAcceptResult ProcessNewPackage(Chainstate& active_chainstate, CTxM
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
-    int halvings = nHeight / consensusParams.nSubsidyHalvingInterval;
-    // Force block reward to zero when right shift is undefined.
-    if (halvings >= 64)
-        return 0;
+    // Elitecoin's initial emission is distributed over exactly one year at
+    // the 30-second target spacing. The integer difference-of-floors formula
+    // guarantees that the sum of all initial subsidies is exactly 1,000 ELITE,
+    // without floating-point arithmetic or accumulated rounding error.
+    //
+    // After the initial emission, a permanent 0.0001 ELITE tail reward keeps
+    // miners incentivized to secure the chain. Fees are additional.
+    constexpr int64_t INITIAL_EMISSION_BLOCKS{1'051'200};
+    constexpr CAmount INITIAL_EMISSION{1'000 * COIN};
+    constexpr CAmount TAIL_EMISSION{COIN / 10'000};
 
-    CAmount nSubsidy = 50 * COIN;
-    // Subsidy is cut in half every 210,000 blocks which will occur approximately every 4 years.
-    nSubsidy >>= halvings;
-    return nSubsidy;
+    if (nHeight < 0) return 0;
+    if (nHeight >= INITIAL_EMISSION_BLOCKS) return TAIL_EMISSION;
+
+    const int64_t height{nHeight};
+    const int64_t emitted_before{height * INITIAL_EMISSION / INITIAL_EMISSION_BLOCKS};
+    const int64_t emitted_after{(height + 1) * INITIAL_EMISSION / INITIAL_EMISSION_BLOCKS};
+    return emitted_after - emitted_before;
 }
 
 CoinsViews::CoinsViews(DBParams db_params, CoinsViewOptions options)

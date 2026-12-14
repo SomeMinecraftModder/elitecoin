@@ -14,6 +14,7 @@
 #include <validation.h>
 
 #include <string>
+#include <limits>
 
 #include <test/util/setup_common.h>
 
@@ -21,49 +22,42 @@
 
 BOOST_FIXTURE_TEST_SUITE(validation_tests, BasicTestingSetup)
 
-static void TestBlockSubsidyHalvings(const Consensus::Params& consensusParams)
-{
-    int maxHalvings = 64;
-    CAmount nInitialSubsidy = 50 * COIN;
-
-    CAmount nPreviousSubsidy = nInitialSubsidy * 2; // for height == 0
-    BOOST_CHECK_EQUAL(nPreviousSubsidy, nInitialSubsidy * 2);
-    for (int nHalvings = 0; nHalvings < maxHalvings; nHalvings++) {
-        int nHeight = nHalvings * consensusParams.nSubsidyHalvingInterval;
-        CAmount nSubsidy = GetBlockSubsidy(nHeight, consensusParams);
-        BOOST_CHECK(nSubsidy <= nInitialSubsidy);
-        BOOST_CHECK_EQUAL(nSubsidy, nPreviousSubsidy / 2);
-        nPreviousSubsidy = nSubsidy;
-    }
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(maxHalvings * consensusParams.nSubsidyHalvingInterval, consensusParams), 0);
-}
-
-static void TestBlockSubsidyHalvings(int nSubsidyHalvingInterval)
-{
-    Consensus::Params consensusParams;
-    consensusParams.nSubsidyHalvingInterval = nSubsidyHalvingInterval;
-    TestBlockSubsidyHalvings(consensusParams);
-}
-
 BOOST_AUTO_TEST_CASE(block_subsidy_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    TestBlockSubsidyHalvings(chainParams->GetConsensus()); // As in main
-    TestBlockSubsidyHalvings(150); // As in regtest
-    TestBlockSubsidyHalvings(1000); // Just another interval
+    constexpr int64_t INITIAL_EMISSION_BLOCKS{1'051'200};
+    constexpr CAmount INITIAL_EMISSION{1'000 * COIN};
+    constexpr CAmount TAIL_EMISSION{COIN / 10'000};
+
+    CAmount total{0};
+    CAmount previous{std::numeric_limits<CAmount>::max()};
+    for (int height = 0; height < INITIAL_EMISSION_BLOCKS; ++height) {
+        const CAmount subsidy = GetBlockSubsidy(height, chainParams->GetConsensus());
+        BOOST_CHECK(subsidy > 0);
+        BOOST_CHECK(subsidy <= previous);
+        total += subsidy;
+        previous = subsidy;
+    }
+
+    BOOST_CHECK_EQUAL(total, INITIAL_EMISSION);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(INITIAL_EMISSION_BLOCKS - 1, chainParams->GetConsensus()), previous);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(INITIAL_EMISSION_BLOCKS, chainParams->GetConsensus()), TAIL_EMISSION);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(INITIAL_EMISSION_BLOCKS + 1, chainParams->GetConsensus()), TAIL_EMISSION);
 }
 
 BOOST_AUTO_TEST_CASE(subsidy_limit_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    CAmount nSum = 0;
-    for (int nHeight = 0; nHeight < 14000000; nHeight += 1000) {
-        CAmount nSubsidy = GetBlockSubsidy(nHeight, chainParams->GetConsensus());
-        BOOST_CHECK(nSubsidy <= 50 * COIN);
-        nSum += nSubsidy * 1000;
-        BOOST_CHECK(MoneyRange(nSum));
+    constexpr int64_t INITIAL_EMISSION_BLOCKS{1'051'200};
+    constexpr CAmount INITIAL_EMISSION{1'000 * COIN};
+    constexpr CAmount TAIL_EMISSION{COIN / 10'000};
+
+    CAmount total{0};
+    for (int height = 0; height < INITIAL_EMISSION_BLOCKS; ++height) {
+        total += GetBlockSubsidy(height, chainParams->GetConsensus());
     }
-    BOOST_CHECK_EQUAL(nSum, CAmount{2099999997690000});
+    BOOST_CHECK_EQUAL(total, INITIAL_EMISSION);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(INITIAL_EMISSION_BLOCKS, chainParams->GetConsensus()), TAIL_EMISSION);
 }
 
 BOOST_AUTO_TEST_CASE(signet_parse_tests)
