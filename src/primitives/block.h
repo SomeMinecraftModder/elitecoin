@@ -56,7 +56,11 @@ public:
         return (nBits == 0);
     }
 
+    // Stable block identifier (double-SHA256).
     uint256 GetHash() const;
+
+    // ELITE proof-of-work digest (Yespower 1.0).
+    uint256 GetPoWHash() const;
 
     NodeSeconds Time() const
     {
