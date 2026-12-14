@@ -29,6 +29,8 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
     constexpr CAmount INITIAL_EMISSION{1'000 * COIN};
     constexpr CAmount TAIL_EMISSION{COIN / 10'000};
 
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, chainParams->GetConsensus()), 0);
+
     CAmount total{0};
     CAmount previous{std::numeric_limits<CAmount>::max()};
     for (int height = 1; height <= INITIAL_EMISSION_BLOCKS; ++height) {
@@ -57,7 +59,7 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
         total += GetBlockSubsidy(height, chainParams->GetConsensus());
     }
     BOOST_CHECK_EQUAL(total, INITIAL_EMISSION);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(INITIAL_EMISSION_BLOCKS, chainParams->GetConsensus()), TAIL_EMISSION);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(INITIAL_EMISSION_BLOCKS + 1, chainParams->GetConsensus()), TAIL_EMISSION);
 }
 
 BOOST_AUTO_TEST_CASE(signet_parse_tests)
