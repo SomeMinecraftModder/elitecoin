@@ -8,17 +8,17 @@
 
 #include <cstdint>
 
-/** Amount in satoshis (Can be negative) */
+/** Amount in ELITE base units (can be negative). */
 typedef int64_t CAmount;
 
 /** The amount of base units in one ELITE. */
 inline constexpr CAmount COIN{100'000'000};
 
-/** No amount larger than this (in satoshi) is valid.
+/** No amount larger than this (in ELITE base units) is valid.
  *
- * Note that this constant is *not* the total money supply, which in Bitcoin
- * currently happens to be less than 21,000,000 BTC for various reasons, but
- * rather a sanity check. As this sanity check is used by consensus-critical
+ * This constant is a validation sanity limit, not the total ELITE issuance.
+ * Tail emission continues indefinitely, but valid transaction amounts must
+ * remain within this configured range. As this sanity check is used by consensus-critical
  * validation code, the exact value of the MAX_MONEY constant is consensus
  * critical; in unusual circumstances like a(nother) overflow bug that allowed
  * for the creation of coins out of thin air modification could lead to a fork.
