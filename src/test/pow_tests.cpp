@@ -301,15 +301,15 @@ BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
     const auto& consensus = chain_params->GetConsensus();
 
     CBlockIndex anchor;
-    anchor.nHeight = 0;
+    anchor.nHeight = 1;
     anchor.nTime = 1797278400;
     anchor.nBits = 0x1e00ffff;
 
     // At the anchor's ideal block time, the target must remain unchanged.
-    BOOST_CHECK_EQUAL(CalculateASERT(&anchor, anchor.GetBlockTime() + 30, 1, consensus), anchor.nBits);
+    BOOST_CHECK_EQUAL(CalculateASERT(&anchor, anchor.GetBlockTime() + 30, 2, consensus), anchor.nBits);
 
     // One half-life late doubles the target (halves the difficulty).
-    const unsigned int easier_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 + consensus.nASERTHalfLife, 1, consensus);
+    const unsigned int easier_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 + consensus.nASERTHalfLife, 2, consensus);
     arith_uint256 base_target;
     arith_uint256 easier_target;
     base_target.SetCompact(anchor.nBits);
@@ -317,7 +317,7 @@ BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
     BOOST_CHECK(easier_target == base_target * 2);
 
     // One half-life early halves the target (doubles the difficulty).
-    const unsigned int harder_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 - consensus.nASERTHalfLife, 1, consensus);
+    const unsigned int harder_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 - consensus.nASERTHalfLife, 2, consensus);
     arith_uint256 harder_target;
     harder_target.SetCompact(harder_bits);
     BOOST_CHECK(harder_target == base_target / 2);
