@@ -2,13 +2,13 @@
 
 **Status: Draft / research only. Not consensus-active.**
 
-This document proposes a versioned post-quantum spend path for ELITE using the Falcon-512 signature family. It is an implementation plan, not a claim that Falcon is already implemented or that the proposed encodings are FIPS 206 compliant.
+This document proposes a versioned post-quantum spend path for ELITE using the Falcon-padded-512 signature profile. It is an implementation plan, not a claim that Falcon is already implemented or that the proposed encodings are FIPS 206 compliant.
 
 ## 1. Motivation and standardization status
 
 ELITE currently inherits ECDSA/Schnorr-style secp256k1 spending from its Bitcoin-derived codebase. Those signature schemes are not considered resistant to a sufficiently capable cryptographically relevant quantum computer.
 
-Falcon was selected by NIST for standardization as FN-DSA (planned FIPS 206), but FIPS 206 is still in development. The final encoding and signing requirements must be treated as subject to change. Therefore this RFC uses an explicitly versioned experimental profile and MUST NOT be activated on mainnet until the profile is reviewed against the final standard and a stable, audited implementation is integrated.
+Falcon was selected by NIST for standardization as FN-DSA (planned FIPS 206), but FIPS 206 is still in development. This implementation deliberately uses liboqs 0.17.0's Falcon-padded-512 round-3 profile, not FN-DSA and not FIPS 206. liboqs classifies Falcon as Tier 3 and lists upstream maintenance as TBD; it is an integration dependency, not an assurance of independent cryptographic audit. The final encoding and signing requirements must be treated as subject to change. Therefore this RFC uses an explicitly versioned experimental profile and MUST NOT be activated on mainnet until the profile is reviewed against the final standard and a stable, audited implementation is integrated.
 
 References:
 - NIST Post-Quantum Cryptography Standardization: https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization
@@ -23,7 +23,7 @@ Introduce a dedicated witness address type rather than overloading legacy Base58
 | Address encoding | Bech32m |
 | Witness version | 2 |
 | Witness program | 32-byte SHA-256 commitment to the canonical Falcon public-key encoding |
-| Initial parameter set | Falcon-512 experimental profile |
+| Initial parameter set | Falcon-padded-512 (Falcon round-3 submission profile) |
 | Network prefix | Existing ELITE Bech32 HRP (network-specific) |
 
 The output script is:
@@ -40,7 +40,7 @@ The address is deliberately distinct from P2WPKH, P2WSH and Taproot addresses. W
 
 ```
 key_commitment = SHA256(
-    "ELITE/FALCON512/PUBKEY/v1" || canonical_public_key_bytes
+    "ELITE/FALCON-PADDED-512/PUBKEY/v1" || canonical_public_key_bytes
 )
 ```
 
@@ -119,9 +119,9 @@ Existing ECDSA/Schnorr keys and addresses must remain usable. This is an additiv
 
 ## 7. Implementation plan
 
-1. Select and vendor a reviewed, reproducible Falcon implementation with a pinned source revision and license review. Do not fetch crypto source at build time.
+1. Pin and build liboqs 0.17.0 with the Falcon-padded-512 implementation enabled. The current C++ wrapper links against its exported `OQS::oqs` target; the dependency must be installed before configuring ELITE (`find_package(liboqs 0.17.0 CONFIG REQUIRED)`). Do not fetch crypto source at build time.
 2. Freeze the exact profile, encoding, parameter set, and known-answer test vectors.
-3. Add a standalone Falcon crypto wrapper and deterministic unit tests.
+3. Add a standalone Falcon crypto wrapper and round-trip / tamper-rejection unit tests. This branch now contains that wrapper in `src/crypto/falcon.{h,cpp}` and tests in `src/test/falcon_tests.cpp`.
 4. Add the address/destination type and Bech32m encoding/decoding tests.
 5. Add witness-v2 verification and the new script opcodes behind a consensus deployment flag.
 6. Add wallet key storage, descriptor, RPC, GUI, PSBT and signing support.
@@ -138,9 +138,11 @@ No mainnet activation height or deployment bit is proposed here. Until implement
 
 ## 9. Open review questions
 
-- Should ELITE freeze the original Falcon-512 submission profile for a short-lived testnet experiment, or wait for the final FN-DSA/FIPS 206 specification?
+- Should ELITE freeze the original Falcon-padded-512 submission profile for a short-lived testnet experiment, or wait for the final FN-DSA/FIPS 206 specification?
 - Should the first version support only Falcon-512, with Falcon-1024 assigned a separate future address/profile version?
 - What minimum CPU baseline and block-weight budget should determine the maximum number of Falcon verifications per block?
 - Should the final design include a hybrid ECDSA+Falcon spend path for gradual migration, or keep the first version strictly Falcon-only?
 
-**Security note:** This RFC is not an audit, cryptographic implementation, or activation proposal. Do not use it to secure real funds.
+**Implementation status:** A callable Falcon-padded-512 key-generation/sign/verify wrapper and basic round-trip/tamper tests now exist. The script opcodes, witness-v2 consensus path, chain-specific signature hash, address/destination type, wallet key storage and transaction signing are still NOT implemented by this branch. The wrapper is not yet a complete payment feature.
+
+**Security note:** This code is experimental and unaudited. Do not use it to secure real funds or activate it on mainnet.
