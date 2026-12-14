@@ -18,6 +18,11 @@
 
 uint256 CBlockHeader::GetHash() const
 {
+    return (HashWriter{} << *this).GetHash();
+}
+
+uint256 CBlockHeader::GetPoWHash() const
+{
     // ELITE consensus: Yespower 1.0, N=2048, r=32, personalization="ELITE".
     // Serialize the exact 80-byte Bitcoin-style block header before hashing.
     static constexpr uint8_t personalization[] = {'E', 'L', 'I', 'T', 'E'};
@@ -41,7 +46,6 @@ uint256 CBlockHeader::GetHash() const
     std::copy(std::begin(output.uc), std::end(output.uc), hash.begin());
     return hash;
 }
-
 std::string CBlock::ToString() const
 {
     std::stringstream s;
