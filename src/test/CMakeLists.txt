@@ -41,7 +41,6 @@ add_executable(test_bitcoin
   common_url_tests.cpp
   compress_tests.cpp
   crypto_tests.cpp
-  falcon_tests.cpp
   cuckoocache_tests.cpp
   dbwrapper_tests.cpp
   denialofservice_tests.cpp
@@ -172,12 +171,17 @@ target_link_libraries(test_bitcoin
   bitcoin_cli
   bitcoin_node
   bitcoin_consensus
-  OQS::oqs
   minisketch
   secp256k1
   Boost::headers
   $<TARGET_NAME_IF_EXISTS:USDT::headers>
+
 )
+
+if(ENABLE_FALCON)
+  target_sources(test_bitcoin PRIVATE falcon_tests.cpp)
+  target_link_libraries(test_bitcoin PRIVATE OQS::oqs)
+endif()
 
 function(add_boost_test source_file)
   if(NOT EXISTS ${source_file})
