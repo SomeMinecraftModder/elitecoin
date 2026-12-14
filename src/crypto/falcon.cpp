@@ -7,6 +7,8 @@
 #include <oqs/oqs.h>
 #include <oqs/sig.h>
 #include <oqs/sig_falcon.h>
+#include <crypto/sha256.h>
+#include <uint256.h>
 
 #if !defined(OQS_ENABLE_SIG_falcon_padded_512)
 #error "ELITE requires liboqs built with Falcon-padded-512 enabled"
@@ -37,6 +39,19 @@ void Cleanse(std::vector<unsigned char>& bytes)
 void ClearSecretKey(std::vector<unsigned char>& secret_key)
 {
     Cleanse(secret_key);
+}
+
+uint256 PublicKeyCommitment(std::span<const unsigned char> public_key)
+{
+    if (public_key.size() != PUBLIC_KEY_SIZE) return {};
+
+    static constexpr unsigned char DOMAIN[] = "ELITE/FALCON-PADDED-512/PUBKEY/v1";
+    uint256 commitment;
+    CSHA256()
+        .Write(DOMAIN, sizeof(DOMAIN) - 1)
+        .Write(public_key.data(), public_key.size())
+        .Finalize(commitment.data());
+    return commitment;
 }
 
 bool GenerateKeyPair(std::vector<unsigned char>& public_key,

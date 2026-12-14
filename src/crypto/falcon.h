@@ -6,6 +6,7 @@
 #define BITCOIN_CRYPTO_FALCON_H
 
 #include <cstddef>
+#include <uint256.h>
 #include <span>
 #include <vector>
 
@@ -27,6 +28,9 @@ inline constexpr unsigned int SIGNATURE_SIZE{666};
 
 /** Securely wipe a caller-owned secret-key buffer. */
 void ClearSecretKey(std::vector<unsigned char>& secret_key);
+
+/** Return the versioned SHA-256 commitment to a canonical Falcon-padded-512 public key. */
+[[nodiscard]] uint256 PublicKeyCommitment(std::span<const unsigned char> public_key);
 
 /** Sign an arbitrary message. The caller must provide a 666-byte output buffer. */
 [[nodiscard]] bool Sign(std::span<unsigned char> signature,
