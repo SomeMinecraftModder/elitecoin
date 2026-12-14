@@ -119,7 +119,7 @@ public:
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        consensus.powLimit = uint256{"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+        consensus.powLimit = uint256{"00007fffff000000000000000000000000000000000000000000000000000000"};
         consensus.nPowTargetTimespan = 2016 * 30; // Preserve a 2016-block versionbits period
         consensus.nPowTargetSpacing = 30;
         consensus.fPowAllowMinDifficultyBlocks = false;
@@ -152,9 +152,9 @@ public:
         m_assumed_chain_state_size = 0;
 
         const CScript elite_genesis_script = CScript() << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"_hex << OP_CHECKSIG;
-        genesis = CreateGenesisBlock("ELITECOIN - Launching an independent chain", elite_genesis_script, 1765730000, 80139, 0x1f00ffff, 1, 0);
+        genesis = CreateGenesisBlock("ELITECOIN - Launching an independent chain", elite_genesis_script, 1765730000, 113873, 0x1e7fffff, 1, 0);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"000093be399d940acb80ec6a1d78db857228f08428c1e6edb4d0961720af098b"});
+        assert(consensus.hashGenesisBlock == uint256{"000062e87ccdd2842ec47f92c4f374f26620fd74caefca41888367a0422528ad"});
         assert(genesis.hashMerkleRoot == uint256{"b57259366a30b803f0494710398dfa6645e3bc97766493b6390a0f3005e8e56a"});
 
         // Note that of those which support the service bits prefix, most only support a subset of
