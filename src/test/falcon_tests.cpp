@@ -125,4 +125,45 @@ BOOST_AUTO_TEST_CASE(falcon_transaction_signature_verifies_against_transaction_d
     falcon::ClearSecretKey(secret_key);
 }
 
+BOOST_AUTO_TEST_CASE(falcon_witness_enforces_shape_commitment_and_signature)
+{
+    std::vector<unsigned char> public_key;
+    std::vector<unsigned char> secret_key;
+    BOOST_REQUIRE(falcon::GenerateKeyPair(public_key, secret_key));
+
+    CMutableTransaction mutable_tx;
+    mutable_tx.vin.emplace_back(COutPoint{}, CScript{}, 0xfffffffe);
+    mutable_tx.vout.emplace_back(4'000, CScript() << OP_TRUE);
+    const CTransaction tx{mutable_tx};
+    const CTxOut spent_output{7'000, CScript() << OP_2};
+    uint256 genesis;
+    genesis.SetHex("0000000000000000000000000000000000000000000000000000000000001234");
+
+    const uint256 commitment = falcon::PublicKeyCommitment(public_key);
+    const uint256 digest = falcon::TransactionSignatureHash(tx, 0, spent_output, genesis);
+    std::vector<unsigned char> signature(falcon::SIGNATURE_SIZE);
+    std::size_t signature_size{0};
+    BOOST_REQUIRE(falcon::Sign(signature, signature_size, MakeUCharSpan(digest), secret_key));
+
+    const std::vector<std::vector<unsigned char>> witness{signature, public_key};
+    BOOST_CHECK(falcon::VerifyWitness(tx, 0, spent_output, genesis, witness, commitment));
+
+    uint256 wrong_commitment;
+    wrong_commitment.SetHex("0000000000000000000000000000000000000000000000000000000000009999");
+    BOOST_CHECK(!falcon::VerifyWitness(tx, 0, spent_output, genesis, witness, wrong_commitment));
+
+    const std::vector<std::vector<unsigned char>> extra_item{signature, public_key, {1}};
+    BOOST_CHECK(!falcon::VerifyWitness(tx, 0, spent_output, genesis, extra_item, commitment));
+
+    const std::vector<std::vector<unsigned char>> missing_key{signature};
+    BOOST_CHECK(!falcon::VerifyWitness(tx, 0, spent_output, genesis, missing_key, commitment));
+
+    auto altered_signature = signature;
+    altered_signature[0] ^= 1;
+    const std::vector<std::vector<unsigned char>> altered_witness{altered_signature, public_key};
+    BOOST_CHECK(!falcon::VerifyWitness(tx, 0, spent_output, genesis, altered_witness, commitment));
+
+    falcon::ClearSecretKey(secret_key);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

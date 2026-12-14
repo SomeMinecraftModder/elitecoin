@@ -5,11 +5,13 @@
 #ifndef BITCOIN_SCRIPT_FALCON_SIGHASH_H
 #define BITCOIN_SCRIPT_FALCON_SIGHASH_H
 
+#include <crypto/falcon.h>
 #include <primitives/transaction.h>
 #include <uint256.h>
 
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace falcon {
 
@@ -29,6 +31,26 @@ namespace falcon {
     uint32_t input_index,
     const CTxOut& spent_output,
     const uint256& chain_genesis);
+
+/**
+ * Initial key-spend witness layout, in stack order:
+ *   witness[0] = 666-byte Falcon-padded-512 signature
+ *   witness[1] = 897-byte canonical Falcon-padded-512 public key
+ *
+ * The witness program is the 32-byte PublicKeyCommitment(public_key).
+ * This helper performs strict shape/size checks before invoking Falcon.
+ * It is not yet wired into the consensus script interpreter.
+ */
+inline constexpr std::size_t WITNESS_ITEM_COUNT{2};
+inline constexpr std::size_t WITNESS_MAX_BYTES{SIGNATURE_SIZE + PUBLIC_KEY_SIZE};
+
+[[nodiscard]] bool VerifyWitness(
+    const CTransaction& tx,
+    uint32_t input_index,
+    const CTxOut& spent_output,
+    const uint256& chain_genesis,
+    std::span<const std::vector<unsigned char>> witness,
+    const uint256& witness_program);
 
 /** Verify a Falcon-padded-512 signature over TransactionSignatureHash(). */
 [[nodiscard]] bool VerifyTransactionSignature(

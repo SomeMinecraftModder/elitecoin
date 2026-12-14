@@ -56,6 +56,27 @@ uint256 TransactionSignatureHash(
     return writer.GetSHA256();
 }
 
+bool VerifyWitness(
+    const CTransaction& tx,
+    uint32_t input_index,
+    const CTxOut& spent_output,
+    const uint256& chain_genesis,
+    std::span<const std::vector<unsigned char>> witness,
+    const uint256& witness_program)
+{
+    if (witness.size() != WITNESS_ITEM_COUNT) return false;
+
+    const auto& signature = witness[0];
+    const auto& public_key = witness[1];
+    if (signature.size() != SIGNATURE_SIZE || public_key.size() != PUBLIC_KEY_SIZE) return false;
+    if (signature.size() + public_key.size() > WITNESS_MAX_BYTES) return false;
+
+    // Check the commitment before doing the expensive signature verification.
+    if (PublicKeyCommitment(public_key) != witness_program) return false;
+
+    return VerifyTransactionSignature(tx, input_index, spent_output, chain_genesis, signature, public_key);
+}
+
 bool VerifyTransactionSignature(
     const CTransaction& tx,
     uint32_t input_index,
