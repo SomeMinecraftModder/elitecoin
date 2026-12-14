@@ -41,6 +41,9 @@ BOOST_AUTO_TEST_CASE(falcon_padded_512_round_trip)
     std::vector<unsigned char> truncated_signature(signature.begin(), signature.end() - 1);
     BOOST_CHECK(!falcon::Verify(truncated_signature, message, public_key));
 
+    BOOST_CHECK(falcon::PublicKeyCommitment(public_key) != uint256{});
+    BOOST_CHECK(falcon::PublicKeyCommitment(std::span<const unsigned char>{}) == uint256{});
+
     falcon::ClearSecretKey(secret_key);
 }
 
