@@ -8,6 +8,10 @@
 #include <oqs/sig.h>
 #include <oqs/sig_falcon.h>
 
+#if !defined(OQS_ENABLE_SIG_falcon_padded_512)
+#error "ELITE requires liboqs built with Falcon-padded-512 enabled"
+#endif
+
 #include <memory>
 
 namespace falcon {
