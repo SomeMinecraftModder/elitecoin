@@ -10,6 +10,8 @@
 #include <crypto/yespower/yespower.h>
 #include <tinyformat.h>
 
+#include <algorithm>
+#include <iterator>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
