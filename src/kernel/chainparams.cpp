@@ -182,7 +182,12 @@ public:
         m_assumeutxo_data.clear();
         chainTxData = ChainTxData{0, 0, 0};
 
-        // Header commitment parameters are not used until ELITE has a validated history.
+        // Conservative initial header-sync memory bounds. Revisit after observing
+        // ELITE's real-world block and peer behavior.
+        m_headers_sync_params = HeadersSyncParams{
+            .commitment_period = 649,
+            .redownload_buffer_size = 15400,
+        };
     }
 };
 
