@@ -38,7 +38,7 @@ const CBaseChainParams& BaseParams()
 
 std::string GetSignetDataDir(const ArgsManager& args)
 {
-    std::string base_data_dir = "signet";
+    std::string base_data_dir = "elitecoin-signet";
     // no default to treat no -signetchallenge (default signet) as distinct from
     // the empty -signetchallenge= (custom signet)
     const auto challenge_hex = args.GetArg("-signetchallenge");
@@ -64,13 +64,13 @@ std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ArgsManager& args,
     case ChainType::MAIN:
         return std::make_unique<CBaseChainParams>("elitecoin", 19332);
     case ChainType::TESTNET:
-        return std::make_unique<CBaseChainParams>("testnet3", 18332);
+        return std::make_unique<CBaseChainParams>("elitecoin-testnet", 19342);
     case ChainType::TESTNET4:
-        return std::make_unique<CBaseChainParams>("testnet4", 48332);
+        return std::make_unique<CBaseChainParams>("elitecoin-testnet4", 19352);
     case ChainType::SIGNET:
-        return std::make_unique<CBaseChainParams>(GetSignetDataDir(args), 38332);
+        return std::make_unique<CBaseChainParams>(GetSignetDataDir(args), 19362);
     case ChainType::REGTEST:
-        return std::make_unique<CBaseChainParams>("regtest", 18443);
+        return std::make_unique<CBaseChainParams>("elitecoin-regtest", 19443);
     }
     AssertUnreachable();
 }
