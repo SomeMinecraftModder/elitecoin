@@ -2,6 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#include <arith_uint256.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <pow.h>
@@ -292,6 +293,41 @@ BOOST_AUTO_TEST_CASE(ChainParams_TESTNET4_sanity)
 BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 {
     sanity_check_chainparams(*m_node.args, ChainType::SIGNET);
+}
+
+BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
+{
+    const auto chain_params = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& consensus = chain_params->GetConsensus();
+
+    CBlockIndex anchor;
+    anchor.nHeight = 0;
+    anchor.nTime = 1765730000;
+    anchor.nBits = 0x1f00ffff;
+
+    // At the anchor's ideal block time, the target must remain unchanged.
+    BOOST_CHECK_EQUAL(CalculateASERT(&anchor, anchor.GetBlockTime() + 30, 1, consensus), anchor.nBits);
+
+    // One half-life late doubles the target (halves the difficulty).
+    const unsigned int easier_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 + consensus.nASERTHalfLife, 1, consensus);
+    arith_uint256 base_target;
+    arith_uint256 easier_target;
+    base_target.SetCompact(anchor.nBits);
+    easier_target.SetCompact(easier_bits);
+    BOOST_CHECK_EQUAL(easier_target, base_target * 2);
+
+    // One half-life early halves the target (doubles the difficulty).
+    const unsigned int harder_bits = CalculateASERT(&anchor, anchor.GetBlockTime() + 30 - consensus.nASERTHalfLife, 1, consensus);
+    arith_uint256 harder_target;
+    harder_target.SetCompact(harder_bits);
+    BOOST_CHECK_EQUAL(harder_target, base_target / 2);
+}
+
+BOOST_AUTO_TEST_CASE(elite_genesis_proof_of_work)
+{
+    const auto chain_params = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const CBlock& genesis = chain_params->GenesisBlock();
+    BOOST_CHECK(CheckProofOfWork(genesis.GetHash(), genesis.nBits, chain_params->GetConsensus()));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
