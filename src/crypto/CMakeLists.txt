@@ -26,7 +26,6 @@ add_library(bitcoin_crypto STATIC EXCLUDE_FROM_ALL
 target_link_libraries(bitcoin_crypto
   PRIVATE
     core_interface
-
 )
 
 if(ENABLE_FALCON)
