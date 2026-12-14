@@ -139,7 +139,7 @@ No mainnet activation height or deployment bit is proposed here. Until implement
 ## 9. Open review questions
 
 - Should ELITE freeze the original Falcon-padded-512 submission profile for a short-lived testnet experiment, or wait for the final FN-DSA/FIPS 206 specification?
-- Should the first version support only Falcon-512, with Falcon-1024 assigned a separate future address/profile version?
+- Should the first version support only Falcon-padded-512, with Falcon-padded-1024 assigned a separate future address/profile version?
 - What minimum CPU baseline and block-weight budget should determine the maximum number of Falcon verifications per block?
 - Should the final design include a hybrid ECDSA+Falcon spend path for gradual migration, or keep the first version strictly Falcon-only?
 
