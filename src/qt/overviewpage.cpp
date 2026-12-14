@@ -137,6 +137,45 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
 {
     ui->setupUi(this);
 
+    // Give the Overview page a clearer visual hierarchy while retaining the
+    // active Qt palette so the wallet follows the user's light/dark theme.
+    ui->topLayout->setContentsMargins(16, 16, 16, 16);
+    ui->topLayout->setSpacing(12);
+    ui->horizontalLayout->setSpacing(12);
+
+    const QString card_style = QStringLiteral(
+        "QFrame {"
+        " background-color: palette(base);"
+        " border: 1px solid palette(mid);"
+        " border-radius: 8px;"
+        "}"
+        "QFrame QLabel { border: none; background: transparent; }"
+        "QFrame QPushButton { border: none; background: transparent; }");
+    ui->frame->setFrameShape(QFrame::NoFrame);
+    ui->frame->setFrameShadow(QFrame::Plain);
+    ui->frame->setStyleSheet(card_style);
+    ui->frame_2->setFrameShape(QFrame::NoFrame);
+    ui->frame_2->setFrameShadow(QFrame::Plain);
+    ui->frame_2->setStyleSheet(card_style);
+
+    QFont section_font = ui->label_5->font();
+    section_font.setBold(true);
+    section_font.setPointSize(section_font.pointSize() + 1);
+    ui->label_5->setFont(section_font);
+    ui->label_4->setFont(section_font);
+
+    QFont balance_font = ui->labelBalance->font();
+    balance_font.setBold(true);
+    balance_font.setPointSize(balance_font.pointSize() + 6);
+    ui->labelBalance->setFont(balance_font);
+
+    QFont total_font = ui->labelTotal->font();
+    total_font.setBold(true);
+    ui->labelTotal->setFont(total_font);
+
+    ui->verticalLayout_4->setContentsMargins(16, 14, 16, 16);
+    ui->verticalLayout->setContentsMargins(16, 14, 16, 16);
+
     // use a SingleColorIcon for the "out of sync warning" icon
     QIcon icon = m_platform_style->SingleColorIcon(QStringLiteral(":/icons/warning"));
     ui->labelTransactionsStatus->setIcon(icon);
