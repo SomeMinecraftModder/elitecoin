@@ -12,7 +12,7 @@
 #include <util/check.h>
 
 // Calculate the next target using the canonical BCH ASERT approximation.
-// The chain's genesis block is the immutable anchor (height 0, its timestamp and nBits).
+// The first mined block is the immutable anchor (height 1, its timestamp and nBits).
 unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nHeight, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
@@ -81,7 +81,7 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
     assert(pindexLast != nullptr);
     unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
 
-    // ASERT adjusts every block relative to the genesis anchor. Keep the
+    // ASERT adjusts every block after height 1 relative to the first-block anchor. Keep the
     // explicit regtest no-retargeting behavior for deterministic test mining.
     if (params.fPowNoRetargeting) return pindexLast->nBits;
     // The first mined block inherits the genesis target; ASERT begins with block 2.
