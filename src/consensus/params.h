@@ -121,6 +121,10 @@ struct Params {
       */
     bool enforce_BIP94;
     bool fPowNoRetargeting;
+    /** Enable per-block ASERT difficulty adjustment. */
+    bool fPowUseASERT{true};
+    /** ASERT half-life in seconds. */
+    int64_t nASERTHalfLife{60 * 60};
     int64_t nPowTargetSpacing;
     int64_t nPowTargetTimespan;
     std::chrono::seconds PowTargetSpacing() const
