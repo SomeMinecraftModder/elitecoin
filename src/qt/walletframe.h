@@ -70,6 +70,8 @@ public Q_SLOTS: // NOLINT(readability-redundant-access-specifiers)
     void gotoOverviewPage();
     /** Switch to history (transactions) page */
     void gotoHistoryPage();
+    /** Switch to the mining dashboard */
+    void gotoMiningPage();
     /** Switch to receive coins page */
     void gotoReceiveCoinsPage();
     /** Switch to send coins page */
