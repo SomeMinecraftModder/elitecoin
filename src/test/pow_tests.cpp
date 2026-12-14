@@ -300,6 +300,16 @@ BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
     const auto chain_params = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus = chain_params->GetConsensus();
 
+    // Block 1 inherits the genesis target; the first-block anchor is established
+    // only after it has been mined.
+    CBlockIndex genesis;
+    genesis.nHeight = 0;
+    genesis.nTime = 1797278400;
+    genesis.nBits = 0x1e7fffff;
+    CBlockHeader first_block;
+    first_block.nTime = genesis.GetBlockTime() + 30;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&genesis, &first_block, consensus), genesis.nBits);
+
     CBlockIndex anchor;
     anchor.nHeight = 1;
     anchor.nTime = 1797278400;
