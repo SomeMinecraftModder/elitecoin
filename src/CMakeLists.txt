@@ -4,8 +4,11 @@
 
 include(AddWindowsResources)
 
-# ELITE's experimental Falcon signature implementation is provided by liboqs.
-find_package(liboqs 0.17.0 CONFIG REQUIRED)
+# Optional experimental Falcon support. It is not consensus-active.
+option(ENABLE_FALCON "Build experimental Falcon-padded-512 support" OFF)
+if(ENABLE_FALCON)
+  find_package(liboqs 0.17.0 EXACT CONFIG REQUIRED)
+endif()
 
 configure_file(${PROJECT_SOURCE_DIR}/cmake/bitcoin-build-config.h.in bitcoin-build-config.h USE_SOURCE_PERMISSIONS @ONLY)
 target_include_directories(core_interface INTERFACE
