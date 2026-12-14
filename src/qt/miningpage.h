@@ -7,7 +7,6 @@
 
 #include <QWidget>
 
-#include <atomic>
 #include <thread>
 
 class ClientModel;
@@ -33,7 +32,6 @@ private Q_SLOTS:
     void refresh();
     void startMining();
     void generateRewardAddress();
-    void stopMining();
 
 private:
     void setMiningUiState(bool mining);
@@ -50,11 +48,9 @@ private:
     QLabel* m_local_status{nullptr};
     QLineEdit* m_address{nullptr};
     QPushButton* m_generate_address_button{nullptr};
+    QSpinBox* m_blocks{nullptr};
     QSpinBox* m_max_tries{nullptr};
     QPushButton* m_start_button{nullptr};
-    QPushButton* m_stop_button{nullptr};
-
-    std::atomic_bool m_stop_mining{false};
     std::thread m_mining_thread;
 };
 
