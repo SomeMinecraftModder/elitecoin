@@ -1828,6 +1828,7 @@ PackageMempoolAcceptResult ProcessNewPackage(Chainstate& active_chainstate, CTxM
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
+    (void)consensusParams; // ELITE's fixed emission schedule is independent of halving parameters.
     // Elitecoin's initial emission is distributed over exactly one year at
     // the 30-second target spacing. The integer difference-of-floors formula
     // guarantees that the sum of all initial subsidies is exactly 1,000 ELITE,
