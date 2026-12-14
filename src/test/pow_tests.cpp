@@ -302,8 +302,8 @@ BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
 
     CBlockIndex anchor;
     anchor.nHeight = 0;
-    anchor.nTime = 1765730000;
-    anchor.nBits = 0x1f00ffff;
+    anchor.nTime = 1797278400;
+    anchor.nBits = 0x1e00ffff;
 
     // At the anchor's ideal block time, the target must remain unchanged.
     BOOST_CHECK_EQUAL(CalculateASERT(&anchor, anchor.GetBlockTime() + 30, 1, consensus), anchor.nBits);
