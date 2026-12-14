@@ -8,7 +8,6 @@
 #include <oqs/sig.h>
 #include <oqs/sig_falcon.h>
 
-#include <algorithm>
 #include <memory>
 
 namespace falcon {
@@ -30,6 +29,11 @@ void Cleanse(std::vector<unsigned char>& bytes)
 }
 
 } // namespace
+
+void ClearSecretKey(std::vector<unsigned char>& secret_key)
+{
+    Cleanse(secret_key);
+}
 
 bool GenerateKeyPair(std::vector<unsigned char>& public_key,
                      std::vector<unsigned char>& secret_key)
