@@ -4,6 +4,8 @@
 
 #include <crypto/falcon.h>
 
+#include <oqs/oqs.h>
+
 #include <boost/test/unit_test.hpp>
 
 #include <array>
