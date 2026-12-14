@@ -5,6 +5,7 @@
 #ifndef BITCOIN_CRYPTO_FALCON_H
 #define BITCOIN_CRYPTO_FALCON_H
 
+#include <cstddef>
 #include <span>
 #include <vector>
 
