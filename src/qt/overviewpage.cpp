@@ -297,29 +297,42 @@ void OverviewPage::setClientModel(ClientModel *model)
         connect(model, &ClientModel::alertsChanged, this, &OverviewPage::updateAlerts);
         updateAlerts(model->getStatusBarWarnings());
 
+        m_network_peers = model->getNumConnections();
+        m_sync_percentage = -1;
+        updateNetworkStatus();
         connect(model, &ClientModel::numConnectionsChanged, this, [this](int count) {
-            if (m_network_status) {
-                m_network_status->setText(tr("Network: %1 peer connection(s)").arg(count));
-            }
+            m_network_peers = count;
+            updateNetworkStatus();
         });
-        m_network_status->setText(tr("Network: %1 peer connection(s)").arg(model->getNumConnections()));
         connect(model, &ClientModel::numBlocksChanged, this,
-            [this, model](int, const QDateTime&, double progress, SyncType, SynchronizationState) {
-                if (!m_network_status) return;
-                const int peers = model->getNumConnections();
-                if (progress < 0.999) {
-                    const int percentage = qBound(0, qRound(progress * 100.0), 100);
-                    m_network_status->setText(
-                        tr("Network: %1 peer connection(s) · Synchronizing (%2%)").arg(peers).arg(percentage));
-                } else {
-                    m_network_status->setText(tr("Network: %1 peer connection(s) · Synchronized").arg(peers));
-                }
+            [this](int, const QDateTime&, double progress, SyncType, SynchronizationState) {
+                m_sync_percentage = progress < 0.999
+                    ? qBound(0, qRound(progress * 100.0), 100)
+                    : 100;
+                updateNetworkStatus();
             });
 
         connect(model->getOptionsModel(), &OptionsModel::fontForMoneyChanged, this, &OverviewPage::setMonospacedFont);
         setMonospacedFont(clientModel->getOptionsModel()->getFontForMoney());
     } else if (m_network_status) {
+        m_network_peers = 0;
+        m_sync_percentage = -1;
+        updateNetworkStatus();
+    }
+}
+
+void OverviewPage::updateNetworkStatus()
+{
+    if (!m_network_status) return;
+    if (!clientModel) {
         m_network_status->setText(tr("Network: unavailable"));
+    } else if (m_sync_percentage < 0) {
+        m_network_status->setText(tr("Network: %1 peer connection(s)").arg(m_network_peers));
+    } else if (m_sync_percentage < 100) {
+        m_network_status->setText(
+            tr("Network: %1 peer connection(s) · Synchronizing (%2%)").arg(m_network_peers).arg(m_sync_percentage));
+    } else {
+        m_network_status->setText(tr("Network: %1 peer connection(s) · Synchronized").arg(m_network_peers));
     }
 }
 

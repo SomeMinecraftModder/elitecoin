@@ -66,6 +66,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -93,7 +94,24 @@ using util::ToString;
 static std::mutex g_mining_sessions_mutex;
 static std::map<std::string, std::shared_ptr<std::atomic<bool>>> g_mining_sessions;
 // Covers a Stop click that arrives just before the worker's RPC is registered.
-static std::set<std::string> g_cancelled_mining_sessions;
+// Pending cancellations cover the small race between the GUI Stop click and
+// the worker entering generatetoaddress. Bound both their lifetime and count:
+// arbitrary unknown session IDs must not create unbounded process memory use.
+static std::map<std::string, std::chrono::steady_clock::time_point> g_cancelled_mining_sessions;
+static constexpr size_t MAX_PENDING_MINING_CANCELLATIONS{1024};
+static constexpr auto PENDING_MINING_CANCELLATION_TTL{std::chrono::seconds{30}};
+
+static void PrunePendingMiningCancellations()
+{
+    const auto now{std::chrono::steady_clock::now()};
+    for (auto it = g_cancelled_mining_sessions.begin(); it != g_cancelled_mining_sessions.end();) {
+        if (it->second <= now) {
+            it = g_cancelled_mining_sessions.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
 
 class MiningSessionRegistration
 {
@@ -101,10 +119,11 @@ public:
     explicit MiningSessionRegistration(std::string id)
         : m_id{std::move(id)}, m_cancel{std::make_shared<std::atomic<bool>>(false)}
     {
-        if (m_id.empty()) {
-            throw JSONRPCError(RPC_INVALID_PARAMETER, "Mining session id must not be empty");
+        if (m_id.empty() || m_id.size() > 128) {
+            throw JSONRPCError(RPC_INVALID_PARAMETER, "Mining session id must contain between 1 and 128 bytes");
         }
         std::lock_guard lock{g_mining_sessions_mutex};
+        PrunePendingMiningCancellations();
         if (g_cancelled_mining_sessions.erase(m_id) != 0) {
             m_cancel->store(true, std::memory_order_relaxed);
         }
@@ -388,12 +407,19 @@ static RPCMethod stopgenerating()
         [](const RPCMethod& self, const JSONRPCRequest& request) -> UniValue
         {
             const std::string session_id{self.Arg<std::string_view>("session_id")};
+            if (session_id.empty() || session_id.size() > 128) return false;
+
             std::lock_guard lock{g_mining_sessions_mutex};
+            PrunePendingMiningCancellations();
             const auto it = g_mining_sessions.find(session_id);
             if (it == g_mining_sessions.end()) {
-                // The GUI can issue Stop immediately after Start, before the
-                // worker has entered generatetoaddress and registered its id.
-                g_cancelled_mining_sessions.insert(session_id);
+                // Preserve the immediate Start/Stop race, but never let
+                // arbitrary unknown IDs consume unbounded memory.
+                if (g_cancelled_mining_sessions.size() >= MAX_PENDING_MINING_CANCELLATIONS) {
+                    return false;
+                }
+                g_cancelled_mining_sessions.emplace(
+                    session_id, std::chrono::steady_clock::now() + PENDING_MINING_CANCELLATION_TTL);
                 return true;
             }
             it->second->store(true, std::memory_order_relaxed);
