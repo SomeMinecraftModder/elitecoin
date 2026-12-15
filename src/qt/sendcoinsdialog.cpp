@@ -29,6 +29,7 @@
 #include <wallet/wallet.h>
 
 #include <QFontMetrics>
+#include <QLabel>
 #include <QScrollBar>
 #include <QSettings>
 #include <QTextDocument>
@@ -68,6 +69,10 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
     platformStyle(_platformStyle)
 {
     ui->setupUi(this);
+
+    auto* usage_hint = new QLabel(tr("Enter the recipient's ELITE address and amount. Review the fee and total before confirming."), this);
+    usage_hint->setWordWrap(true);
+    ui->verticalLayout->insertWidget(0, usage_hint);
 
     if (!_platformStyle->getImagesOnButtons()) {
         ui->addButton->setIcon(QIcon());
