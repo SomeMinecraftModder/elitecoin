@@ -41,6 +41,9 @@
      <property name="text">
       <string>Choose a name and decide whether to encrypt your wallet. You can leave advanced options unchanged.</string>
      </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
     </widget>
    </item>
    <item>
@@ -92,7 +95,7 @@
       <string>Encrypt Wallet</string>
      </property>
      <property name="checked">
-      <bool>true</bool>
+      <bool>false</bool>
      </property>
     </widget>
    </item>
