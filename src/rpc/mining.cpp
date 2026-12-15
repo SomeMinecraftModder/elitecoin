@@ -92,6 +92,8 @@ using util::ToString;
 // flag so stopping the wallet miner never interrupts node shutdown or other RPCs.
 static std::mutex g_mining_sessions_mutex;
 static std::map<std::string, std::shared_ptr<std::atomic<bool>>> g_mining_sessions;
+// Covers a Stop click that arrives just before the worker's RPC is registered.
+static std::set<std::string> g_cancelled_mining_sessions;
 
 class MiningSessionRegistration
 {
@@ -103,6 +105,9 @@ public:
             throw JSONRPCError(RPC_INVALID_PARAMETER, "Mining session id must not be empty");
         }
         std::lock_guard lock{g_mining_sessions_mutex};
+        if (g_cancelled_mining_sessions.erase(m_id) != 0) {
+            m_cancel->store(true, std::memory_order_relaxed);
+        }
         if (!g_mining_sessions.emplace(m_id, m_cancel).second) {
             throw JSONRPCError(RPC_INVALID_PARAMETER, "Mining session id is already active");
         }
@@ -385,7 +390,12 @@ static RPCMethod stopgenerating()
             const std::string session_id{self.Arg<std::string>("session_id")};
             std::lock_guard lock{g_mining_sessions_mutex};
             const auto it = g_mining_sessions.find(session_id);
-            if (it == g_mining_sessions.end()) return false;
+            if (it == g_mining_sessions.end()) {
+                // The GUI can issue Stop immediately after Start, before the
+                // worker has entered generatetoaddress and registered its id.
+                g_cancelled_mining_sessions.insert(session_id);
+                return true;
+            }
             it->second->store(true, std::memory_order_relaxed);
             return true;
         },
