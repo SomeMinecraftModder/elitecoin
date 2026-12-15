@@ -5386,5 +5386,7 @@ Essayez d’utiliser la version la plus récente du logiciel.
     <message><source>Network: waiting for node…</source><translation>Réseau : en attente du nœud…</translation></message>
     <message><source>Network: %1 peer connection(s)</source><translation>Réseau : %1 connexion(s) pair à pair</translation></message>
     <message><source>Network: unavailable</source><translation>Réseau : indisponible</translation></message>
+    <message><source>Network: %1 peer connection(s) · Synchronizing (%2%)</source><translation>Réseau : %1 connexion(s) pair à pair · Synchronisation (%2 %)</translation></message>
+    <message><source>Network: %1 peer connection(s) · Synchronized</source><translation>Réseau : %1 connexion(s) pair à pair · Synchronisé</translation></message>
 </context>
 </TS>
