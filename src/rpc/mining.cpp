@@ -64,12 +64,14 @@
 #include <versionbits.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <span>
@@ -85,6 +87,39 @@ using node::NodeContext;
 using node::RegenerateCommitments;
 using node::UpdateTime;
 using util::ToString;
+
+// Active GUI mining sessions. Each session has an independent cancellation
+// flag so stopping the wallet miner never interrupts node shutdown or other RPCs.
+static std::mutex g_mining_sessions_mutex;
+static std::map<std::string, std::shared_ptr<std::atomic<bool>>> g_mining_sessions;
+
+class MiningSessionRegistration
+{
+public:
+    explicit MiningSessionRegistration(std::string id)
+        : m_id{std::move(id)}, m_cancel{std::make_shared<std::atomic<bool>>(false)}
+    {
+        if (m_id.empty()) {
+            throw JSONRPCError(RPC_INVALID_PARAMETER, "Mining session id must not be empty");
+        }
+        std::lock_guard lock{g_mining_sessions_mutex};
+        if (!g_mining_sessions.emplace(m_id, m_cancel).second) {
+            throw JSONRPCError(RPC_INVALID_PARAMETER, "Mining session id is already active");
+        }
+    }
+
+    ~MiningSessionRegistration()
+    {
+        std::lock_guard lock{g_mining_sessions_mutex};
+        g_mining_sessions.erase(m_id);
+    }
+
+    const std::atomic<bool>* CancellationFlag() const { return m_cancel.get(); }
+
+private:
+    std::string m_id;
+    std::shared_ptr<std::atomic<bool>> m_cancel;
+};
 
 /**
  * Return average network hashes per second based on the last 'lookup' blocks,
@@ -164,16 +199,16 @@ static RPCMethod getnetworkhashps()
     };
 }
 
-static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t& max_tries, std::shared_ptr<const CBlock>& block_out, bool process_new_block)
+static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t& max_tries, std::shared_ptr<const CBlock>& block_out, bool process_new_block, const std::atomic<bool>* cancel = nullptr)
 {
     block_out.reset();
     block.hashMerkleRoot = BlockMerkleRoot(block);
 
-    while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(block.GetPoWHash(), block.nBits, chainman.GetConsensus()) && !chainman.m_interrupt) {
+    while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(block.GetPoWHash(), block.nBits, chainman.GetConsensus()) && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
         ++block.nNonce;
         --max_tries;
     }
-    if (max_tries == 0 || chainman.m_interrupt) {
+    if (max_tries == 0 || chainman.m_interrupt || (cancel && cancel->load(std::memory_order_relaxed))) {
         return false;
     }
     if (block.nNonce == std::numeric_limits<uint32_t>::max()) {
@@ -191,14 +226,14 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t&
     return true;
 }
 
-static UniValue generateBlocks(ChainstateManager& chainman, node::BlockTemplateManager& block_template_manager, const CScript& coinbase_output_script, int nGenerate, uint64_t nMaxTries)
+static UniValue generateBlocks(ChainstateManager& chainman, node::BlockTemplateManager& block_template_manager, const CScript& coinbase_output_script, int nGenerate, uint64_t nMaxTries, const std::atomic<bool>* cancel = nullptr)
 {
     UniValue blockHashes(UniValue::VARR);
-    while (nGenerate > 0 && !chainman.m_interrupt) {
+    while (nGenerate > 0 && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
         auto block_template{block_template_manager.CreateNewTemplate({.coinbase_output_script = coinbase_output_script})};
 
         std::shared_ptr<const CBlock> block_out;
-        if (!GenerateBlock(chainman, CBlock{block_template->block}, nMaxTries, block_out, /*process_new_block=*/true)) {
+        if (!GenerateBlock(chainman, CBlock{block_template->block}, nMaxTries, block_out, /*process_new_block=*/true, cancel)) {
             break;
         }
 
@@ -293,11 +328,12 @@ static RPCMethod generate()
 static RPCMethod generatetoaddress()
 {
     return RPCMethod{"generatetoaddress",
-        "Mine to a specified address and return the block hashes.",
+        "Mine to a specified address and return the block hashes. An optional session_id enables cancellation with stopgenerating.",
          {
              {"nblocks", RPCArg::Type::NUM, RPCArg::Optional::NO, "How many blocks are generated."},
              {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "The address to send the newly generated bitcoin to."},
              {"maxtries", RPCArg::Type::NUM, RPCArg::Default{DEFAULT_MAX_TRIES}, "How many iterations to try."},
+             {"session_id", RPCArg::Type::STR, RPCArg::Optional::OMITTED, "Optional unique mining session identifier, cancellable with stopgenerating."},
          },
          RPCResult{
              RPCResult::Type::ARR, "", "hashes of blocks generated",
@@ -325,9 +361,34 @@ static RPCMethod generatetoaddress()
     node::BlockTemplateManager& block_template_manager = EnsureBlockTemplateManager(node);
 
     CScript coinbase_output_script = GetScriptForDestination(destination);
+    if (request.params.size() > 3 && request.params[3].isStr()) {
+        MiningSessionRegistration session{request.params[3].get_str()};
+        return generateBlocks(chainman, block_template_manager, coinbase_output_script, num_blocks, max_tries, session.CancellationFlag());
+    }
 
     return generateBlocks(chainman, block_template_manager, coinbase_output_script, num_blocks, max_tries);
 },
+    };
+}
+
+static RPCMethod stopgenerating()
+{
+    return RPCMethod{"stopgenerating",
+        "Request cancellation of a generatetoaddress mining session.",
+        {
+            {"session_id", RPCArg::Type::STR, RPCArg::Optional::NO, "The mining session identifier passed to generatetoaddress."},
+        },
+        RPCResult{RPCResult::Type::BOOL, "", "Whether an active session was found and cancellation requested."},
+        RPCExamples{HelpExampleCli("stopgenerating", "\"session-id\"")},
+        [](const RPCMethod& self, const JSONRPCRequest& request) -> UniValue
+        {
+            const std::string session_id{self.Arg<std::string>("session_id")};
+            std::lock_guard lock{g_mining_sessions_mutex};
+            const auto it = g_mining_sessions.find(session_id);
+            if (it == g_mining_sessions.end()) return false;
+            it->second->store(true, std::memory_order_relaxed);
+            return true;
+        },
     };
 }
 
@@ -1170,6 +1231,7 @@ void RegisterMiningRPCCommands(CRPCTable& t)
         {"mining", &submitheader},
 
         {"hidden", &generatetoaddress},
+        {"hidden", &stopgenerating},
         {"hidden", &generatetodescriptor},
         {"hidden", &generateblock},
         {"hidden", &generate},
