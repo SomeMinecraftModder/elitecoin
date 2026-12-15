@@ -5373,5 +5373,29 @@ Essayez d’utiliser la version la plus récente du logiciel.
         <translation>Impossible de lire les statistiques de minage du nœud : %1</translation>
     </message>
 
+
+    <message>
+        <source>Session duration</source>
+        <translation>Durée de la session</translation>
+    </message>
+    <message>
+        <source>Not started</source>
+        <translation>Non démarré</translation>
+    </message>
+</context>
+<context>
+    <name>OverviewPage</name>
+    <message><source>Quick actions</source><translation>Actions rapides</translation></message>
+    <message><source>Send ELITE</source><translation>Envoyer des ELITE</translation></message>
+    <message><source>Receive ELITE</source><translation>Recevoir des ELITE</translation></message>
+    <message><source>Mine ELITE</source><translation>Miner des ELITE</translation></message>
+    <message><source>Create a payment to another ELITE address.</source><translation>Créer un paiement vers une autre adresse ELITE.</translation></message>
+    <message><source>Create a payment request and share your address.</source><translation>Créer une demande de paiement et partager votre adresse.</translation></message>
+    <message><source>Open the built-in ELITE mining dashboard.</source><translation>Ouvrir le tableau de bord de minage ELITE intégré.</translation></message>
+    <message><source>Network: waiting for node…</source><translation>Réseau : en attente du nœud…</translation></message>
+    <message><source>Network: %1 peer connection(s)</source><translation>Réseau : %1 connexion(s) pair à pair</translation></message>
+    <message><source>Network: unavailable</source><translation>Réseau : indisponible</translation></message>
+    <message><source>Network: %1 peer connection(s) · Synchronizing (%2%)</source><translation>Réseau : %1 connexion(s) pair à pair · Synchronisation (%2 %)</translation></message>
+    <message><source>Network: %1 peer connection(s) · Synchronized</source><translation>Réseau : %1 connexion(s) pair à pair · Synchronisé</translation></message>
 </context>
 </TS>

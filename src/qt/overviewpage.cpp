@@ -19,7 +19,12 @@
 #include <QAbstractItemDelegate>
 #include <QApplication>
 #include <QDateTime>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QPainter>
+#include <QPushButton>
+#include <QVBoxLayout>
 #include <QStatusTipEvent>
 
 #include <algorithm>
@@ -143,6 +148,52 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     ui->topLayout->setSpacing(12);
     ui->horizontalLayout->setSpacing(12);
 
+    // Keep the most common wallet actions immediately accessible from Home.
+    // The card uses the active palette so it remains readable in light and dark
+    // themes without introducing a separate styling system.
+    auto* quick_actions = new QFrame(this);
+    quick_actions->setObjectName(QStringLiteral("quickActionsCard"));
+    quick_actions->setFrameShape(QFrame::StyledPanel);
+    quick_actions->setStyleSheet(QStringLiteral(
+        "QFrame#quickActionsCard { background-color: palette(base);"
+        " border: 1px solid palette(mid); border-radius: 8px; }"
+        "QFrame#quickActionsCard QLabel { border: none; background: transparent; }"));
+
+    auto* quick_layout = new QVBoxLayout(quick_actions);
+    quick_layout->setContentsMargins(14, 10, 14, 10);
+    quick_layout->setSpacing(8);
+
+    auto* actions_row = new QHBoxLayout();
+    auto* actions_title = new QLabel(tr("Quick actions"), quick_actions);
+    QFont actions_font = actions_title->font();
+    actions_font.setBold(true);
+    actions_title->setFont(actions_font);
+    actions_row->addWidget(actions_title);
+    actions_row->addStretch();
+
+    auto* send_button = new QPushButton(tr("Send ELITE"), quick_actions);
+    send_button->setToolTip(tr("Create a payment to another ELITE address."));
+    send_button->setMinimumHeight(34);
+    auto* receive_button = new QPushButton(tr("Receive ELITE"), quick_actions);
+    receive_button->setToolTip(tr("Create a payment request and share your address."));
+    receive_button->setMinimumHeight(34);
+    auto* mining_button = new QPushButton(tr("Mine ELITE"), quick_actions);
+    mining_button->setToolTip(tr("Open the built-in ELITE mining dashboard."));
+    mining_button->setMinimumHeight(34);
+    actions_row->addWidget(send_button);
+    actions_row->addWidget(receive_button);
+    actions_row->addWidget(mining_button);
+    quick_layout->addLayout(actions_row);
+
+    m_network_status = new QLabel(tr("Network: waiting for node…"), quick_actions);
+    m_network_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    quick_layout->addWidget(m_network_status);
+
+    connect(send_button, &QPushButton::clicked, this, &OverviewPage::sendCoinsClicked);
+    connect(receive_button, &QPushButton::clicked, this, &OverviewPage::receiveCoinsClicked);
+    connect(mining_button, &QPushButton::clicked, this, &OverviewPage::miningClicked);
+    ui->topLayout->insertWidget(1, quick_actions);
+
     const QString card_style = QStringLiteral(
         "QFrame {"
         " background-color: palette(base);"
@@ -246,8 +297,29 @@ void OverviewPage::setClientModel(ClientModel *model)
         connect(model, &ClientModel::alertsChanged, this, &OverviewPage::updateAlerts);
         updateAlerts(model->getStatusBarWarnings());
 
+        connect(model, &ClientModel::numConnectionsChanged, this, [this](int count) {
+            if (m_network_status) {
+                m_network_status->setText(tr("Network: %1 peer connection(s)").arg(count));
+            }
+        });
+        m_network_status->setText(tr("Network: %1 peer connection(s)").arg(model->getNumConnections()));
+        connect(model, &ClientModel::numBlocksChanged, this,
+            [this, model](int, const QDateTime&, double progress, SyncType, SynchronizationState) {
+                if (!m_network_status) return;
+                const int peers = model->getNumConnections();
+                if (progress < 0.999) {
+                    const int percentage = qBound(0, qRound(progress * 100.0), 100);
+                    m_network_status->setText(
+                        tr("Network: %1 peer connection(s) · Synchronizing (%2%)").arg(peers).arg(percentage));
+                } else {
+                    m_network_status->setText(tr("Network: %1 peer connection(s) · Synchronized").arg(peers));
+                }
+            });
+
         connect(model->getOptionsModel(), &OptionsModel::fontForMoneyChanged, this, &OverviewPage::setMonospacedFont);
         setMonospacedFont(clientModel->getOptionsModel()->getFontForMoney());
+    } else if (m_network_status) {
+        m_network_status->setText(tr("Network: unavailable"));
     }
 }
 
