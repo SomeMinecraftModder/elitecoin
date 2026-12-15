@@ -58,6 +58,9 @@ private:
     WalletModel* walletModel{nullptr};
     bool m_privacy{false};
     QLabel* m_network_status{nullptr};
+    int m_network_peers{0};
+    int m_sync_percentage{-1};
+    void updateNetworkStatus();
 
     const PlatformStyle* m_platform_style;
 
