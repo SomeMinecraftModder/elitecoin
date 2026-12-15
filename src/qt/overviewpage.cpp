@@ -303,6 +303,18 @@ void OverviewPage::setClientModel(ClientModel *model)
             }
         });
         m_network_status->setText(tr("Network: %1 peer connection(s)").arg(model->getNumConnections()));
+        connect(model, &ClientModel::numBlocksChanged, this,
+            [this, model](int, const QDateTime&, double progress, SyncType, SynchronizationState) {
+                if (!m_network_status) return;
+                const int peers = model->getNumConnections();
+                if (progress < 0.999) {
+                    const int percentage = qBound(0, qRound(progress * 100.0), 100);
+                    m_network_status->setText(
+                        tr("Network: %1 peer connection(s) · Synchronizing (%2%)").arg(peers).arg(percentage));
+                } else {
+                    m_network_status->setText(tr("Network: %1 peer connection(s) · Synchronized").arg(peers));
+                }
+            });
 
         connect(model->getOptionsModel(), &OptionsModel::fontForMoneyChanged, this, &OverviewPage::setMonospacedFont);
         setMonospacedFont(clientModel->getOptionsModel()->getFontForMoney());
