@@ -21,9 +21,11 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTimer>
+#include <QUuid>
 #include <QVBoxLayout>
 
 #include <exception>
+#include <limits>
 #include <string>
 
 MiningPage::MiningPage(QWidget* parent)
@@ -38,9 +40,8 @@ MiningPage::MiningPage(QWidget* parent)
       m_local_status(new QLabel(tr("Mining is stopped."), this)),
       m_address(new QLineEdit(this)),
       m_generate_address_button(new QPushButton(tr("Generate wallet address"), this)),
-      m_blocks(new QSpinBox(this)),
-      m_max_tries(new QSpinBox(this)),
-      m_start_button(new QPushButton(tr("Generate blocks"), this))
+      m_start_button(new QPushButton(tr("Start mining"), this)),
+      m_stop_button(new QPushButton(tr("Stop mining"), this))
 {
     auto* layout = new QVBoxLayout(this);
     auto* heading = new QLabel(tr("ELITE Mining"), this);
@@ -50,7 +51,7 @@ MiningPage::MiningPage(QWidget* parent)
     heading->setFont(heading_font);
     layout->addWidget(heading);
 
-    auto* description = new QLabel(tr("Generate ELITE blocks through the node's built-in generatetoaddress RPC and its consensus Yespower proof-of-work implementation."), this);
+    auto* description = new QLabel(tr("Continuously mine ELITE blocks using the node's consensus Yespower proof-of-work implementation. Mining runs locally; no pool is required."), this);
     description->setWordWrap(true);
     layout->addWidget(description);
 
@@ -67,34 +68,27 @@ MiningPage::MiningPage(QWidget* parent)
     auto* mining_layout = new QFormLayout(mining_box);
 
     m_address->setPlaceholderText(tr("ELITE address for block rewards"));
-    m_address->setToolTip(tr("The address passed to generatetoaddress. Use an address belonging to this wallet."));
+    m_address->setToolTip(tr("The address that receives mined block rewards. Use an address belonging to this wallet."));
     auto* address_row = new QHBoxLayout();
     address_row->addWidget(m_address);
     address_row->addWidget(m_generate_address_button);
     mining_layout->addRow(tr("Reward address"), address_row);
 
-    m_blocks->setRange(1, 100);
-    m_blocks->setValue(1);
-    mining_layout->addRow(tr("Blocks to generate"), m_blocks);
-
-    // Keep each synchronous node RPC bounded so wallet teardown never waits on
-    // an effectively unbounded Yespower search.
-    m_max_tries->setRange(1, 10000);
-    m_max_tries->setSingleStep(1000);
-    m_max_tries->setValue(1000);
-    m_max_tries->setToolTip(tr("Maximum nonce attempts for this one-shot block-generation request. The request cannot be interrupted once started."));
-    mining_layout->addRow(tr("Attempts per batch"), m_max_tries);
-
-    mining_layout->addRow(m_start_button);
+    auto* buttons = new QHBoxLayout();
+    buttons->addWidget(m_start_button);
+    buttons->addWidget(m_stop_button);
+    mining_layout->addRow(buttons);
+    m_stop_button->setEnabled(false);
     mining_layout->addRow(tr("Miner status"), m_local_status);
 
     m_backend_notice->setWordWrap(true);
-    m_backend_notice->setText(tr("This calls generatetoaddress once. It is a bounded block-generation RPC, not a persistent pool miner. A running request cannot be stopped; closing or detaching the wallet waits for the current request to finish. The attempt limit keeps that wait bounded."));
+    m_backend_notice->setText(tr("Mining runs continuously until you press Stop. Stop requests cancellation inside the Yespower nonce-search loop. Closing the page or detaching the node also requests cancellation before waiting for the worker to exit."));
     mining_layout->addRow(m_backend_notice);
     layout->addWidget(mining_box);
     layout->addStretch();
 
     connect(m_start_button, &QPushButton::clicked, this, &MiningPage::startMining);
+    connect(m_stop_button, &QPushButton::clicked, this, &MiningPage::stopMining);
     connect(m_generate_address_button, &QPushButton::clicked, this, &MiningPage::generateRewardAddress);
     connect(m_refresh_timer, &QTimer::timeout, this, &MiningPage::refresh);
     m_refresh_timer->start(5000);
@@ -106,15 +100,17 @@ MiningPage::~MiningPage()
     // resources and is joined before this QObject can be destroyed.
     m_refresh_timer->stop();
     if (m_mining_thread.joinable()) {
+        stopMining();
         m_mining_thread.join();
     }
 }
 
 void MiningPage::setClientModel(ClientModel* model)
 {
-    // The worker uses the node exposed by this model. Do not release or replace
-    // that model until its RPC has returned.
+    // Request cancellation while the old node is still alive, then join before
+    // replacing or detaching the ClientModel used by the worker.
     if (model != m_client_model && m_mining_thread.joinable()) {
+        stopMining();
         m_mining_thread.join();
         setMiningUiState(false);
     }
@@ -149,10 +145,9 @@ void MiningPage::generateRewardAddress()
 void MiningPage::setMiningUiState(bool mining)
 {
     m_start_button->setEnabled(!mining);
+    m_stop_button->setEnabled(mining);
     m_address->setEnabled(!mining);
     m_generate_address_button->setEnabled(!mining && m_wallet_model != nullptr);
-    m_blocks->setEnabled(!mining);
-    m_max_tries->setEnabled(!mining);
 }
 
 void MiningPage::startMining()
@@ -172,34 +167,62 @@ void MiningPage::startMining()
         m_mining_thread.join();
     }
 
-    const int blocks = m_blocks->value();
-    const int max_tries = m_max_tries->value();
     interfaces::Node* node = &m_client_model->node();
     const std::string reward_address = address.toStdString();
+    m_session_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const std::string session_id = m_session_id.toStdString();
+    m_stop_requested = false;
     setMiningUiState(true);
-    m_local_status->setText(tr("Generating blocks with Yespower…"));
+    m_local_status->setText(tr("Mining continuously with Yespower…"));
 
-    // The page joins this bounded worker before detaching its ClientModel or
-    // being destroyed, keeping both the node and the UI callback target alive.
-    m_mining_thread = std::thread([this, node, reward_address, max_tries, blocks] {
+    // The RPC checks this session's cancellation flag on every nonce attempt.
+    // The worker is joined before its node or page can be detached/destroyed.
+    m_mining_thread = std::thread([this, node, reward_address, session_id] {
         QString final_status;
         try {
             UniValue params(UniValue::VARR);
-            params.push_back(blocks);
+            params.push_back(std::numeric_limits<int>::max());
             params.push_back(reward_address);
-            params.push_back(max_tries);
+            params.push_back(std::numeric_limits<uint64_t>::max());
+            params.push_back(session_id);
             const UniValue result = node->executeRpc("generatetoaddress", params, "");
             const int blocks_found = result.isArray() ? static_cast<int>(result.size()) : 0;
-            final_status = tr("RPC completed: %1 block(s) generated.").arg(blocks_found);
+            final_status = m_stop_requested
+                ? tr("Mining stopped. %1 block(s) found in this session.").arg(blocks_found)
+                : tr("Mining session finished. %1 block(s) found.").arg(blocks_found);
         } catch (const std::exception& e) {
             final_status = tr("Mining RPC error: %1").arg(QString::fromLocal8Bit(e.what()));
         }
         QMetaObject::invokeMethod(this, [this, final_status] {
+            if (m_mining_thread.joinable()) m_mining_thread.join();
+            m_session_id.clear();
             setMiningUiState(false);
             m_local_status->setText(final_status);
             refresh();
         }, Qt::QueuedConnection);
     });
+}
+
+void MiningPage::stopMining()
+{
+    if (!m_mining_thread.joinable() || m_session_id.isEmpty() || !m_client_model) {
+        return;
+    }
+
+    try {
+        UniValue params(UniValue::VARR);
+        params.push_back(m_session_id.toStdString());
+        const UniValue result = m_client_model->node().executeRpc("stopgenerating", params, "");
+        if (result.isBool() && result.get_bool()) {
+            m_stop_requested = true;
+            m_stop_button->setEnabled(false);
+            m_local_status->setText(tr("Stopping miner…"));
+        } else {
+            m_local_status->setText(tr("Mining session is no longer active."));
+        }
+    } catch (const std::exception& e) {
+        m_local_status->setText(tr("Could not stop mining: %1").arg(QString::fromLocal8Bit(e.what())));
+    }
 }
 
 void MiningPage::refresh()
