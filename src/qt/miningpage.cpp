@@ -171,7 +171,7 @@ void MiningPage::startMining()
     const std::string reward_address = address.toStdString();
     m_session_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const std::string session_id = m_session_id.toStdString();
-    m_stop_requested = false;
+    m_stop_requested.store(false, std::memory_order_relaxed);
     setMiningUiState(true);
     m_local_status->setText(tr("Mining continuously with Yespower…"));
 
@@ -187,7 +187,7 @@ void MiningPage::startMining()
             params.push_back(session_id);
             const UniValue result = node->executeRpc("generatetoaddress", params, "");
             const int blocks_found = result.isArray() ? static_cast<int>(result.size()) : 0;
-            final_status = m_stop_requested
+            final_status = m_stop_requested.load(std::memory_order_relaxed)
                 ? tr("Mining stopped. %1 block(s) found in this session.").arg(blocks_found)
                 : tr("Mining session finished. %1 block(s) found.").arg(blocks_found);
         } catch (const std::exception& e) {
@@ -214,7 +214,7 @@ void MiningPage::stopMining()
         params.push_back(m_session_id.toStdString());
         const UniValue result = m_client_model->node().executeRpc("stopgenerating", params, "");
         if (result.isBool() && result.get_bool()) {
-            m_stop_requested = true;
+            m_stop_requested.store(true, std::memory_order_relaxed);
             m_stop_button->setEnabled(false);
             m_local_status->setText(tr("Stopping miner…"));
         } else {
