@@ -6,6 +6,7 @@
 #define ELITECOIN_QT_MININGPAGE_H
 
 #include <QWidget>
+#include <QString>
 
 #include <atomic>
 #include <thread>
