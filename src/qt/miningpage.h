@@ -7,6 +7,7 @@
 
 #include <QWidget>
 
+#include <atomic>
 #include <thread>
 
 class ClientModel;
@@ -52,7 +53,7 @@ private:
     QPushButton* m_start_button{nullptr};
     QPushButton* m_stop_button{nullptr};
     QString m_session_id;
-    bool m_stop_requested{false};
+    std::atomic<bool> m_stop_requested{false};
     std::thread m_mining_thread;
 };
 
