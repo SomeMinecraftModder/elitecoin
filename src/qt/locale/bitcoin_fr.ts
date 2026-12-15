@@ -5398,4 +5398,19 @@ Essayez d’utiliser la version la plus récente du logiciel.
     <message><source>Network: %1 peer connection(s) · Synchronizing (%2%)</source><translation>Réseau : %1 connexion(s) pair à pair · Synchronisation (%2 %)</translation></message>
     <message><source>Network: %1 peer connection(s) · Synchronized</source><translation>Réseau : %1 connexion(s) pair à pair · Synchronisé</translation></message>
 </context>
+
+<context>
+    <name>Intro</name>
+    <message><source>Welcome to %1 — your ELITE full-node wallet.</source><translation>Bienvenue dans votre portefeuille de nœud complet ELITE : %1.</translation></message>
+    <message><source>Choose where %1 stores the blockchain and wallet data. The default location is recommended for most users.</source><translation>Choisissez l’emplacement où %1 stocke la chaîne de blocs et les données du portefeuille. L’emplacement par défaut est recommandé.</translation></message>
+    <message><source>After setup, %1 will download and verify the ELITE blockchain. Initial synchronization can take time and requires a reliable network connection.</source><translation>Après la configuration, %1 téléchargera et vérifiera la chaîne de blocs ELITE. La synchronisation initiale peut prendre du temps et nécessite une connexion réseau fiable.</translation></message>
+    <message><source>Synchronization verifies the history of ELITE transactions. You can close the wallet and continue later; progress is saved between runs.</source><translation>La synchronisation vérifie l’historique des transactions ELITE. Vous pouvez fermer le portefeuille et reprendre plus tard ; la progression est conservée.</translation></message>
+    <message><source>Pruning saves disk space by deleting old block data after it has been verified. It does not skip the initial download, and some advanced node features require unpruned data.</source><translation>L’élagage économise de l’espace disque en supprimant les anciennes données de blocs après vérification. Il ne supprime pas le téléchargement initial et certaines fonctions avancées nécessitent les données complètes.</translation></message>
+    <message><source>Important: automatic ELITE peer discovery is not configured yet. Ask the project maintainer for a trusted mainnet peer address before expecting synchronization to start.</source><translation>Important : la découverte automatique des pairs ELITE n’est pas encore configurée. Demandez à l’équipe du projet l’adresse d’un pair principal de confiance avant d’attendre le démarrage de la synchronisation.</translation></message>
+</context>
+<context>
+    <name>CreateWalletDialog</name>
+    <message><source>Create your ELITE wallet</source><translation>Créer votre portefeuille ELITE</translation></message>
+    <message><source>Choose a name and decide whether to encrypt your wallet. You can leave advanced options unchanged.</source><translation>Choisissez un nom et indiquez si vous souhaitez chiffrer votre portefeuille. Vous pouvez conserver les options avancées par défaut.</translation></message>
+</context>
 </TS>
