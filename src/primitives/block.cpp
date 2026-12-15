@@ -38,7 +38,10 @@ uint256 CBlockHeader::GetPoWHash() const
     serialized << *this;
 
     yespower_binary_t output{};
-    if (yespower_tls(serialized.data(), serialized.size(), &params, &output) != 0) {
+    // DataStream stores bytes as std::byte; yespower's API consumes uint8_t.
+    // Reinterpret the existing serialized buffer without changing its contents.
+    const auto* input = reinterpret_cast<const uint8_t*>(serialized.data());
+    if (yespower_tls(input, serialized.size(), &params, &output) != 0) {
         throw std::runtime_error("ELITE Yespower proof-of-work hashing failed");
     }
 
