@@ -28,6 +28,19 @@
     </widget>
    </item>
    <item>
+    <widget class="QLabel" name="networkSetupWarning">
+     <property name="text">
+      <string>Important: automatic ELITE peer discovery is not configured yet. Ask the project maintainer for a trusted mainnet peer address before expecting synchronization to start.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLabel { color: palette(link); }</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="verticalSpacer_4">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
