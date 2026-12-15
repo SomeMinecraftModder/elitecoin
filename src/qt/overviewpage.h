@@ -15,6 +15,7 @@ class TransactionFilterProxy;
 class TxViewDelegate;
 class PlatformStyle;
 class WalletModel;
+class QLabel;
 
 namespace Ui {
     class OverviewPage;
@@ -44,6 +45,9 @@ public Q_SLOTS: // NOLINT(readability-redundant-access-specifiers)
 Q_SIGNALS:
     void transactionClicked(const QModelIndex &index);
     void outOfSyncWarningClicked();
+    void sendCoinsClicked();
+    void receiveCoinsClicked();
+    void miningClicked();
 
 protected:
     void changeEvent(QEvent* e) override;
@@ -53,6 +57,7 @@ private:
     ClientModel* clientModel{nullptr};
     WalletModel* walletModel{nullptr};
     bool m_privacy{false};
+    QLabel* m_network_status{nullptr};
 
     const PlatformStyle* m_platform_style;
 
