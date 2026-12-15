@@ -387,7 +387,7 @@ static RPCMethod stopgenerating()
         RPCExamples{HelpExampleCli("stopgenerating", "\"session-id\"")},
         [](const RPCMethod& self, const JSONRPCRequest& request) -> UniValue
         {
-            const std::string session_id{self.Arg<std::string>("session_id")};
+            const std::string session_id{self.Arg<std::string_view>("session_id")};
             std::lock_guard lock{g_mining_sessions_mutex};
             const auto it = g_mining_sessions.find(session_id);
             if (it == g_mining_sessions.end()) {
