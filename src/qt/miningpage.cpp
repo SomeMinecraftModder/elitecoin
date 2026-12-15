@@ -24,6 +24,7 @@
 #include <QUuid>
 #include <QVBoxLayout>
 
+#include <cstdint>
 #include <exception>
 #include <limits>
 #include <string>
