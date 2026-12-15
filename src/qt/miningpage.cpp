@@ -77,17 +77,19 @@ MiningPage::MiningPage(QWidget* parent)
     m_blocks->setValue(1);
     mining_layout->addRow(tr("Blocks to generate"), m_blocks);
 
-    m_max_tries->setRange(1000, 1000000);
-    m_max_tries->setSingleStep(10000);
-    m_max_tries->setValue(50000);
-    m_max_tries->setToolTip(tr("Maximum nonce attempts per RPC request. Smaller batches make Stop more responsive."));
+    // Keep each synchronous node RPC bounded so wallet teardown never waits on
+    // an effectively unbounded Yespower search.
+    m_max_tries->setRange(1, 10000);
+    m_max_tries->setSingleStep(1000);
+    m_max_tries->setValue(1000);
+    m_max_tries->setToolTip(tr("Maximum nonce attempts for this one-shot block-generation request. The request cannot be interrupted once started."));
     mining_layout->addRow(tr("Attempts per batch"), m_max_tries);
 
     mining_layout->addRow(m_start_button);
     mining_layout->addRow(tr("Miner status"), m_local_status);
 
     m_backend_notice->setWordWrap(true);
-    m_backend_notice->setText(tr("This calls generatetoaddress once. It is a bounded block-generation RPC, not a persistent pool miner; the node searches at most the configured number of nonce attempts per request."));
+    m_backend_notice->setText(tr("This calls generatetoaddress once. It is a bounded block-generation RPC, not a persistent pool miner. A running request cannot be stopped; closing or detaching the wallet waits for the current request to finish. The attempt limit keeps that wait bounded."));
     mining_layout->addRow(m_backend_notice);
     layout->addWidget(mining_box);
     layout->addStretch();
@@ -100,6 +102,9 @@ MiningPage::MiningPage(QWidget* parent)
 
 MiningPage::~MiningPage()
 {
+    // Stop callbacks before waiting for the worker. The worker owns no UI
+    // resources and is joined before this QObject can be destroyed.
+    m_refresh_timer->stop();
     if (m_mining_thread.joinable()) {
         m_mining_thread.join();
     }
@@ -107,6 +112,12 @@ MiningPage::~MiningPage()
 
 void MiningPage::setClientModel(ClientModel* model)
 {
+    // The worker uses the node exposed by this model. Do not release or replace
+    // that model until its RPC has returned.
+    if (model != m_client_model && m_mining_thread.joinable()) {
+        m_mining_thread.join();
+        setMiningUiState(false);
+    }
     m_client_model = model;
     refresh();
 }
@@ -168,6 +179,8 @@ void MiningPage::startMining()
     setMiningUiState(true);
     m_local_status->setText(tr("Generating blocks with Yespower…"));
 
+    // The page joins this bounded worker before detaching its ClientModel or
+    // being destroyed, keeping both the node and the UI callback target alive.
     m_mining_thread = std::thread([this, node, reward_address, max_tries, blocks] {
         QString final_status;
         try {
