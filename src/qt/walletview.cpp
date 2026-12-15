@@ -83,6 +83,9 @@ WalletView::WalletView(WalletModel* wallet_model, const PlatformStyle* _platform
     connect(overviewPage, &OverviewPage::transactionClicked, transactionView, qOverload<const QModelIndex&>(&TransactionView::focusTransaction));
 
     connect(overviewPage, &OverviewPage::outOfSyncWarningClicked, this, &WalletView::outOfSyncWarningClicked);
+    connect(overviewPage, &OverviewPage::sendCoinsClicked, this, [this] { gotoSendCoinsPage(); });
+    connect(overviewPage, &OverviewPage::receiveCoinsClicked, this, &WalletView::gotoReceiveCoinsPage);
+    connect(overviewPage, &OverviewPage::miningClicked, this, &WalletView::gotoMiningPage);
 
     connect(sendCoinsPage, &SendCoinsDialog::coinsSent, this, &WalletView::coinsSent);
     // Highlight transaction after send
