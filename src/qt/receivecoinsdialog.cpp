@@ -16,6 +16,7 @@
 #include <wallet/wallet.h>
 
 #include <QAction>
+#include <QLabel>
 #include <QCursor>
 #include <QMessageBox>
 #include <QScrollBar>
@@ -28,6 +29,10 @@ ReceiveCoinsDialog::ReceiveCoinsDialog(const PlatformStyle *_platformStyle, QWid
     platformStyle(_platformStyle)
 {
     ui->setupUi(this);
+
+    auto* usage_hint = new QLabel(tr("Create a payment request to share your ELITE address. The amount and label are optional."), this);
+    usage_hint->setWordWrap(true);
+    ui->verticalLayout->insertWidget(0, usage_hint);
 
     if (!_platformStyle->getImagesOnButtons()) {
         ui->clearButton->setIcon(QIcon());
