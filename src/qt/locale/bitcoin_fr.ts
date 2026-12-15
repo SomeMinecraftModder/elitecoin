@@ -5373,6 +5373,15 @@ Essayez d’utiliser la version la plus récente du logiciel.
         <translation>Impossible de lire les statistiques de minage du nœud : %1</translation>
     </message>
 
+
+    <message>
+        <source>Session duration</source>
+        <translation>Durée de la session</translation>
+    </message>
+    <message>
+        <source>Not started</source>
+        <translation>Non démarré</translation>
+    </message>
 </context>
 <context>
     <name>OverviewPage</name>
