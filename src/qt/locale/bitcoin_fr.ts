@@ -2806,6 +2806,11 @@ Pour plus de précisions sur cette console, tapez %6.
         <source>Use this form to request payments. All fields are &lt;b&gt;optional&lt;/b&gt;.</source>
         <translation>Utiliser ce formulaire pour demander des paiements. Tous les champs sont  &lt;b&gt;facultatifs&lt;/b&gt;.</translation>
     </message>
+    <message>
+        <source>Create a payment request to share your ELITE address. The amount and label are optional.</source>
+        <translation>Créez une demande de paiement à partager avec votre adresse ELITE. Le montant et le libellé sont facultatifs.</translation>
+    </message>
+
 </context>
 <context>
     <name>ReceiveRequestDialog</name>
@@ -3257,6 +3262,11 @@ Note : Les frais étant calculés par octet, un taux de frais de « 100 satoshi
         <source>per kilobyte</source>
         <translation>par kilo-octet</translation>
     </message>
+    <message>
+        <source>Enter the recipient's ELITE address and amount. Review the fee and total before confirming.</source>
+        <translation>Saisissez l’adresse ELITE du destinataire et le montant. Vérifiez les frais et le total avant de confirmer.</translation>
+    </message>
+
 </context>
 <context>
     <name>SendCoinsEntry</name>
@@ -5160,5 +5170,208 @@ Essayez d’utiliser la version la plus récente du logiciel.
         <source>whitebind may only be used for incoming connections ("out" was passed)</source>
         <translation>« whitebind » ne peut être utilisé que pour les connexions entrantes (« out » a été passé)</translation>
     </message>
+</context>
+<context>
+    <name>MiningPage</name>
+    <message>
+        <source>Waiting for node…</source>
+        <translation>En attente du nœud…</translation>
+    </message>
+
+    <message>
+        <source>Mining is stopped.</source>
+        <translation>Le minage est arrêté.</translation>
+    </message>
+
+    <message>
+        <source>Generate wallet address</source>
+        <translation>Générer une adresse du portefeuille</translation>
+    </message>
+
+    <message>
+        <source>Start mining</source>
+        <translation>Démarrer le minage</translation>
+    </message>
+
+    <message>
+        <source>Stop mining</source>
+        <translation>Arrêter le minage</translation>
+    </message>
+
+    <message>
+        <source>ELITE Mining</source>
+        <translation>Minage d’ELITE</translation>
+    </message>
+
+    <message>
+        <source>Continuously mine ELITE blocks using the node's consensus Yespower proof-of-work implementation. Mining runs locally; no pool is required.</source>
+        <translation>Mine des blocs ELITE en continu avec l’algorithme de preuve de travail Yespower du nœud. Le minage s’effectue localement, sans pool.</translation>
+    </message>
+
+    <message>
+        <source>Network status</source>
+        <translation>État du réseau</translation>
+    </message>
+
+    <message>
+        <source>Node status</source>
+        <translation>État du nœud</translation>
+    </message>
+
+    <message>
+        <source>Current height</source>
+        <translation>Hauteur actuelle</translation>
+    </message>
+
+    <message>
+        <source>Difficulty</source>
+        <translation>Difficulté</translation>
+    </message>
+
+    <message>
+        <source>Estimated network hashrate</source>
+        <translation>Puissance de calcul estimée du réseau</translation>
+    </message>
+
+    <message>
+        <source>Mempool transactions</source>
+        <translation>Transactions en attente</translation>
+    </message>
+
+    <message>
+        <source>Mining controls</source>
+        <translation>Commandes de minage</translation>
+    </message>
+
+    <message>
+        <source>ELITE address for block rewards</source>
+        <translation>Adresse ELITE pour les récompenses de bloc</translation>
+    </message>
+
+    <message>
+        <source>The address that receives mined block rewards. Use an address belonging to this wallet.</source>
+        <translation>Adresse qui reçoit les récompenses des blocs minés. Utilisez une adresse appartenant à ce portefeuille.</translation>
+    </message>
+
+    <message>
+        <source>Reward address</source>
+        <translation>Adresse de récompense</translation>
+    </message>
+
+    <message>
+        <source>Miner status</source>
+        <translation>État du mineur</translation>
+    </message>
+
+    <message>
+        <source>Mining runs continuously until you press Stop. Stop requests cancellation inside the Yespower nonce-search loop. Closing the page or detaching the node also requests cancellation before waiting for the worker to exit.</source>
+        <translation>Le minage continue jusqu’à ce que vous cliquiez sur Arrêter. L’arrêt interrompt la recherche de nonce Yespower. Fermer cette page ou déconnecter le nœud demande également l’arrêt du mineur.</translation>
+    </message>
+
+    <message>
+        <source>Wallet is unavailable.</source>
+        <translation>Le portefeuille n’est pas disponible.</translation>
+    </message>
+
+    <message>
+        <source>Mining reward</source>
+        <translation>Récompense de minage</translation>
+    </message>
+
+    <message>
+        <source>Could not generate a reward address. Unlock the wallet and try again.</source>
+        <translation>Impossible de générer une adresse de récompense. Déverrouillez le portefeuille puis réessayez.</translation>
+    </message>
+
+    <message>
+        <source>New wallet reward address generated.</source>
+        <translation>Une nouvelle adresse de récompense a été générée.</translation>
+    </message>
+
+    <message>
+        <source>Wallet or node is unavailable.</source>
+        <translation>Le portefeuille ou le nœud n’est pas disponible.</translation>
+    </message>
+
+    <message>
+        <source>Enter a valid ELITE reward address.</source>
+        <translation>Saisissez une adresse ELITE de récompense valide.</translation>
+    </message>
+
+    <message>
+        <source>Mining continuously with Yespower…</source>
+        <translation>Minage Yespower en cours…</translation>
+    </message>
+
+    <message>
+        <source>Mining stopped. %1 block(s) found in this session.</source>
+        <translation>Minage arrêté. %1 bloc(s) trouvé(s) pendant cette session.</translation>
+    </message>
+
+    <message>
+        <source>Mining session finished. %1 block(s) found.</source>
+        <translation>Session de minage terminée. %1 bloc(s) trouvé(s).</translation>
+    </message>
+
+    <message>
+        <source>Mining RPC error: %1</source>
+        <translation>Erreur RPC de minage : %1</translation>
+    </message>
+
+    <message>
+        <source>Stopping miner…</source>
+        <translation>Arrêt du mineur…</translation>
+    </message>
+
+    <message>
+        <source>Mining session is no longer active.</source>
+        <translation>La session de minage n’est plus active.</translation>
+    </message>
+
+    <message>
+        <source>Could not stop mining: %1</source>
+        <translation>Impossible d’arrêter le minage : %1</translation>
+    </message>
+
+    <message>
+        <source>Node unavailable</source>
+        <translation>Nœud indisponible</translation>
+    </message>
+
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+
+    <message>
+        <source> GH/s</source>
+        <translation> GH/s</translation>
+    </message>
+
+    <message>
+        <source> MH/s</source>
+        <translation> MH/s</translation>
+    </message>
+
+    <message>
+        <source> kH/s</source>
+        <translation> kH/s</translation>
+    </message>
+
+    <message>
+        <source> H/s</source>
+        <translation> H/s</translation>
+    </message>
+
+    <message>
+        <source>RPC error</source>
+        <translation>Erreur RPC</translation>
+    </message>
+
+    <message>
+        <source>Could not read mining statistics from the node: %1</source>
+        <translation>Impossible de lire les statistiques de minage du nœud : %1</translation>
+    </message>
+
 </context>
 </TS>
