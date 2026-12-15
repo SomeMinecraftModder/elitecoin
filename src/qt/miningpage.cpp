@@ -12,6 +12,7 @@
 #include <univalue.h>
 
 #include <QFont>
+#include <QElapsedTimer>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -29,6 +30,18 @@
 #include <limits>
 #include <string>
 
+static QString formatMiningDuration(qint64 milliseconds)
+{
+    const qint64 total_seconds = milliseconds / 1000;
+    const qint64 hours = total_seconds / 3600;
+    const qint64 minutes = (total_seconds % 3600) / 60;
+    const qint64 seconds = total_seconds % 60;
+    return QStringLiteral("%1:%2:%3")
+        .arg(hours, 2, 10, QLatin1Char('0'))
+        .arg(minutes, 2, 10, QLatin1Char('0'))
+        .arg(seconds, 2, 10, QLatin1Char('0'));
+}
+
 MiningPage::MiningPage(QWidget* parent)
     : QWidget(parent),
       m_refresh_timer(new QTimer(this)),
@@ -39,6 +52,7 @@ MiningPage::MiningPage(QWidget* parent)
       m_mempool(new QLabel(tr("—"), this)),
       m_backend_notice(new QLabel(this)),
       m_local_status(new QLabel(tr("Mining is stopped."), this)),
+      m_session_duration(new QLabel(tr("Not started"), this)),
       m_address(new QLineEdit(this)),
       m_generate_address_button(new QPushButton(tr("Generate wallet address"), this)),
       m_start_button(new QPushButton(tr("Start mining"), this)),
@@ -81,6 +95,7 @@ MiningPage::MiningPage(QWidget* parent)
     mining_layout->addRow(buttons);
     m_stop_button->setEnabled(false);
     mining_layout->addRow(tr("Miner status"), m_local_status);
+    mining_layout->addRow(tr("Session duration"), m_session_duration);
 
     m_backend_notice->setWordWrap(true);
     m_backend_notice->setText(tr("Mining runs continuously until you press Stop. Stop requests cancellation inside the Yespower nonce-search loop. Closing the page or detaching the node also requests cancellation before waiting for the worker to exit."));
@@ -175,6 +190,8 @@ void MiningPage::startMining()
     m_stop_requested.store(false, std::memory_order_relaxed);
     setMiningUiState(true);
     m_local_status->setText(tr("Mining continuously with Yespower…"));
+    m_session_timer.start();
+    m_session_duration->setText(formatMiningDuration(0));
 
     // The RPC checks this session's cancellation flag on every nonce attempt.
     // The worker is joined before its node or page can be detached/destroyed.
@@ -197,6 +214,10 @@ void MiningPage::startMining()
         QMetaObject::invokeMethod(this, [this, final_status] {
             if (m_mining_thread.joinable()) m_mining_thread.join();
             m_session_id.clear();
+            if (m_session_timer.isValid()) {
+                m_session_duration->setText(formatMiningDuration(m_session_timer.elapsed()));
+                m_session_timer.invalidate();
+            }
             setMiningUiState(false);
             m_local_status->setText(final_status);
             refresh();
@@ -228,6 +249,10 @@ void MiningPage::stopMining()
 
 void MiningPage::refresh()
 {
+    if (m_session_timer.isValid() && m_mining_thread.joinable()) {
+        m_session_duration->setText(formatMiningDuration(m_session_timer.elapsed()));
+    }
+
     if (!m_client_model) {
         m_status->setText(tr("Node unavailable"));
         return;
