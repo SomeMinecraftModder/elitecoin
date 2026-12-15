@@ -1,0 +1,57 @@
+// Copyright (c) 2026 The Elitecoin developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or https://opensource.org/license/mit.
+
+#ifndef ELITECOIN_QT_MININGPAGE_H
+#define ELITECOIN_QT_MININGPAGE_H
+
+#include <QWidget>
+
+#include <thread>
+
+class ClientModel;
+class WalletModel;
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class QSpinBox;
+class QTimer;
+
+class MiningPage final : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit MiningPage(QWidget* parent = nullptr);
+    ~MiningPage() override;
+
+    void setClientModel(ClientModel* model);
+    void setWalletModel(WalletModel* model);
+
+private Q_SLOTS:
+    void refresh();
+    void startMining();
+    void generateRewardAddress();
+
+private:
+    void setMiningUiState(bool mining);
+
+    ClientModel* m_client_model{nullptr};
+    WalletModel* m_wallet_model{nullptr};
+    QTimer* m_refresh_timer{nullptr};
+    QLabel* m_status{nullptr};
+    QLabel* m_height{nullptr};
+    QLabel* m_difficulty{nullptr};
+    QLabel* m_network_hashrate{nullptr};
+    QLabel* m_mempool{nullptr};
+    QLabel* m_backend_notice{nullptr};
+    QLabel* m_local_status{nullptr};
+    QLineEdit* m_address{nullptr};
+    QPushButton* m_generate_address_button{nullptr};
+    QSpinBox* m_blocks{nullptr};
+    QSpinBox* m_max_tries{nullptr};
+    QPushButton* m_start_button{nullptr};
+    std::thread m_mining_thread;
+};
+
+#endif // ELITECOIN_QT_MININGPAGE_H
