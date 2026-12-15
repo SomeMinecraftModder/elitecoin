@@ -6,7 +6,6 @@
 #define ELITECOIN_QT_MININGPAGE_H
 
 #include <QWidget>
-#include <QElapsedTimer>
 #include <QString>
 
 #include <atomic>
@@ -50,14 +49,12 @@ private:
     QLabel* m_mempool{nullptr};
     QLabel* m_backend_notice{nullptr};
     QLabel* m_local_status{nullptr};
-    QLabel* m_session_duration{nullptr};
     QLineEdit* m_address{nullptr};
     QPushButton* m_generate_address_button{nullptr};
     QPushButton* m_start_button{nullptr};
     QPushButton* m_stop_button{nullptr};
     QString m_session_id;
     std::atomic<bool> m_stop_requested{false};
-    QElapsedTimer m_session_timer;
     std::thread m_mining_thread;
 };
 
