@@ -26,20 +26,23 @@
       </sizepolicy>
      </property>
      <property name="text">
-      <string>You are one step away from creating your new wallet!</string>
+      <string>Create your ELITE wallet</string>
      </property>
      <property name="alignment">
       <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
      </property>
      <property name="wordWrap">
-      <bool>false</bool>
+      <bool>true</bool>
      </property>
     </widget>
    </item>
    <item>
     <widget class="QLabel" name="label_subdescription">
      <property name="text">
-      <string>Please provide a name and, if desired, enable any advanced options</string>
+      <string>Choose a name and decide whether to encrypt your wallet. You can leave advanced options unchanged.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
      </property>
     </widget>
    </item>

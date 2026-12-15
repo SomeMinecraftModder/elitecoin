@@ -4,6 +4,46 @@ Elitecoin is an independent proof-of-work cryptocurrency based on the Bitcoin Co
 
 > **Experimental software.** ELITE is intended for a small group of friends. It has not been independently audited, and its consensus changes have not yet completed a full build and test cycle. Do not use it to store funds of value.
 
+## Getting started
+
+1. Download a release from the project's [GitHub releases](https://github.com/SomeMinecraftModder/elitecoin/releases). Verify release checksums or signatures when published.
+2. Install and launch **Elitecoin Qt** for the graphical wallet.
+3. On first launch, choose where blockchain data will be stored. The default location is recommended unless you have a reason to use another disk.
+4. Create a wallet. Use a unique name and enable wallet encryption if you want a passphrase protecting the wallet file.
+5. **Back up the wallet before receiving ELITE.** Use the wallet's backup function and store the backup somewhere separate from this computer. Keep the encryption passphrase separately; losing it can make an encrypted wallet unusable. Never share wallet files, backups, or passphrases.
+6. Connect to an ELITE mainnet peer, then wait for the node to synchronize before relying on its balance or transaction status.
+
+### Important: connecting to the network
+
+**Automatic mainnet peer discovery is not configured yet.** The current mainnet parameters contain no DNS seed nodes. A fresh installation may therefore show zero peers and remain unsynchronized until you add a known, trusted ELITE node.
+
+If the project maintainer has provided you with a peer address, open the node's data directory and create or edit `elitecoin.conf` with:
+
+```ini
+addnode=YOUR_TRUSTED_PEER_HOST:19333
+```
+
+Replace the placeholder with a real peer address obtained directly from the project maintainer. Do not use random addresses from untrusted sources. Restart Elitecoin after changing the configuration, then check the connection count in the wallet or run:
+
+```sh
+bitcoin-cli getnetworkinfo
+bitcoin-cli getblockchaininfo
+```
+
+The P2P port is TCP **19333**. If you do not have a trusted peer address, ask the project maintainer before proceeding; there is currently no public seed list to fall back on.
+
+### Blockchain storage and synchronization
+
+The node downloads and independently verifies blockchain data. Initial synchronization can take time and requires disk space. Choose a data directory on a drive with sufficient free space. Pruning reduces the amount of old block data retained on disk, but it does not eliminate the initial download and validation requirement. Some advanced node features require unpruned data.
+
+### Wallet safety
+
+- Back up each wallet after creating it and after important wallet changes.
+- Keep backups offline or on storage separate from the computer running the wallet.
+- If the wallet is encrypted, keep its passphrase safe and separate from the backup.
+- Never send your wallet file, backup, seed material, or passphrase to anyone offering support.
+- A wallet backup is not a substitute for testing that you can locate and restore it. Do not experiment with restoration using your only copy.
+
 ## Mainnet parameters
 
 | Parameter | Value |
@@ -48,9 +88,9 @@ After building, start the node with:
 ./build/bin/bitcoin-cli getblockchaininfo
 ```
 
-The executable names are retained from the upstream build system. The default chain is ELITE mainnet. The default mainnet data directory is isolated under the Bitcoin data root at `elitecoin/`. Since no public seed nodes exist yet, connect nodes manually with `-addnode=HOST:19333` or configure peers in `elitecoin.conf`.
+The executable names are retained from the upstream build system. The default chain is ELITE mainnet. The default mainnet data directory is isolated under the Bitcoin data root at `elitecoin/`. Since no public seed nodes exist yet, connect nodes manually as described above.
 
-Example configuration:
+For local RPC access, a configuration may include:
 
 ```ini
 server=1

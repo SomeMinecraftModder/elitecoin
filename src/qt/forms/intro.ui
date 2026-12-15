@@ -20,10 +20,23 @@
       <string notr="true">QLabel { font-style:italic; }</string>
      </property>
      <property name="text">
-      <string>Welcome to %1.</string>
+      <string>Welcome to %1 — your ELITE full-node wallet.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="networkSetupWarning">
+     <property name="text">
+      <string>Important: automatic ELITE peer discovery is not configured yet. Ask the project maintainer for a trusted mainnet peer address before expecting synchronization to start.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QLabel { color: palette(link); }</string>
      </property>
     </widget>
    </item>
@@ -46,7 +59,7 @@
    <item>
     <widget class="QLabel" name="storageLabel">
      <property name="text">
-      <string>As this is the first time the program is launched, you can choose where %1 will store its data.</string>
+      <string>Choose where %1 stores the blockchain and wallet data. The default location is recommended for most users.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -203,7 +216,7 @@
    <item>
     <widget class="QLabel" name="lblExplanation1">
      <property name="text">
-      <string>When you click OK, %1 will begin to download and process the full %4 block chain (%2 GB) starting with the earliest transactions in %3 when %4 initially launched.</string>
+      <string>After setup, %1 will download and verify the ELITE blockchain. Initial synchronization can take time and requires a reliable network connection.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -213,7 +226,7 @@
    <item>
     <widget class="QLabel" name="lblExplanation2">
      <property name="text">
-      <string>This initial synchronisation is very demanding, and may expose hardware problems with your computer that had previously gone unnoticed. Each time you run %1, it will continue downloading where it left off.</string>
+      <string>Synchronization verifies the history of ELITE transactions. You can close the wallet and continue later; progress is saved between runs.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -223,7 +236,7 @@
    <item>
     <widget class="QLabel" name="lblExplanation3">
      <property name="text">
-      <string>If you have chosen to limit block chain storage (pruning), the historical data must still be downloaded and processed, but will be deleted afterward to keep your disk usage low.</string>
+      <string>Pruning saves disk space by deleting old block data after it has been verified. It does not skip the initial download, and some advanced node features require unpruned data.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
