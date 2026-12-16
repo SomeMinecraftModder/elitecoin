@@ -161,6 +161,11 @@ int main(int argc, char** argv)
         if (negative || overflow || target == 0) {
             throw std::runtime_error("The compact target is negative, zero, or overflowing");
         }
+        const arith_uint256 pow_limit = UintToArith256(
+            uint256{"007fffff00000000000000000000000000000000000000000000000000000000"});
+        if (target > pow_limit) {
+            throw std::runtime_error("The target exceeds Elitecoin mainnet's configured powLimit");
+        }
 
         const CBlock genesis = CreateGenesisBlock(options);
         std::atomic<uint64_t> next_nonce{options.nonce_start};
