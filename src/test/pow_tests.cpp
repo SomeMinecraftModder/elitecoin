@@ -363,11 +363,25 @@ BOOST_AUTO_TEST_CASE(elite_asert_anchor_and_half_life)
     BOOST_CHECK(harder_target == base_target / 2);
 }
 
+BOOST_AUTO_TEST_CASE(elite_asert_mainnet_anchor_no_overflow)
+{
+    const auto chain_params = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& consensus = chain_params->GetConsensus();
+
+    // The real launch target is 247 bits. Multiplying it by ASERT's 16.16
+    // factor must retain the carry: at the ideal time the target is unchanged.
+    CBlockIndex anchor;
+    anchor.nHeight = 1;
+    anchor.nTime = 1797278400 + consensus.nPowTargetSpacing;
+    anchor.nBits = chain_params->GenesisBlock().nBits;
+    BOOST_CHECK_EQUAL(CalculateASERT(&anchor, anchor.GetBlockTime() + consensus.nPowTargetSpacing, 2, consensus), anchor.nBits);
+}
+
 BOOST_AUTO_TEST_CASE(elite_genesis_proof_of_work)
 {
     const auto chain_params = CreateChainParams(*m_node.args, ChainType::MAIN);
     const CBlock& genesis = chain_params->GenesisBlock();
-    BOOST_CHECK(CheckProofOfWork(genesis.GetHash(), genesis.nBits, chain_params->GetConsensus()));
+    BOOST_CHECK(CheckProofOfWork(genesis.GetPoWHash(), genesis.nBits, chain_params->GetConsensus()));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
