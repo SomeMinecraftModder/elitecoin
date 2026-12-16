@@ -101,6 +101,7 @@ MiningPage::MiningPage(QWidget* parent)
     mining_layout->addRow(tr("Session duration"), m_session_duration);
     mining_layout->addRow(tr("Computer hashrate"), m_local_hashrate);
     m_threads->setRange(0, 64);
+    m_threads->setSpecialValueText(tr("Auto (%1 threads)").arg(QThread::idealThreadCount()));
     m_threads->setValue(0);
     m_threads->setToolTip(tr("Number of CPU mining workers. 0 automatically uses all logical processors."));
     mining_layout->addRow(tr("CPU mining threads (0 = auto)"), m_threads);
