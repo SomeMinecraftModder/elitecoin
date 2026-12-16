@@ -46,6 +46,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCursor>
+#include <QColor>
 #include <QDateTime>
 #include <QDragEnterEvent>
 #include <QInputDialog>
@@ -56,6 +57,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProgressDialog>
+#include <QPalette>
 #include <QScreen>
 #include <QSettings>
 #include <QShortcut>
