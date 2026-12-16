@@ -7,6 +7,8 @@
 
 #include <QFrame>
 #include <QMap>
+#include <QLabel>
+#include <QWidget>
 
 class ClientModel;
 class PlatformStyle;
@@ -42,16 +44,21 @@ public:
     bool handlePaymentRequest(const SendCoinsRecipient& recipient);
 
     void showOutOfSyncWarning(bool fShow);
+    void setInitialSyncComplete();
 
     QSize sizeHint() const override { return m_size_hint; }
 
 Q_SIGNALS:
     void createWalletButtonClicked();
+    void restoreWalletButtonClicked();
     void message(const QString& title, const QString& message, unsigned int style);
     void currentWalletSet();
 
 private:
     QStackedWidget *walletStack;
+    QLabel* m_no_wallet_status{nullptr};
+    QWidget* m_wallet_setup_widget{nullptr};
+    bool m_initial_sync_complete{false};
     ClientModel *clientModel;
     QMap<WalletModel*, WalletView*> mapWalletViews;
 
