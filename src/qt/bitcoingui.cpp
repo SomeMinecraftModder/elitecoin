@@ -388,7 +388,7 @@ void BitcoinGUI::createActions()
     historyAction->setShortcut(QKeySequence(QStringLiteral("Alt+4")));
     tabGroup->addAction(historyAction);
 
-    miningAction = new QAction(platformStyle->SingleColorIcon(":/icons/overview"), tr("&Mining"), this);
+    miningAction = new QAction(platformStyle->SingleColorIcon(":/icons/mining"), tr("&Mining"), this);
     miningAction->setStatusTip(tr("View mining and network proof-of-work statistics"));
     miningAction->setToolTip(miningAction->statusTip());
     miningAction->setCheckable(true);
@@ -1478,6 +1478,7 @@ void BitcoinGUI::changeEvent(QEvent *e)
         sendCoinsAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/send")));
         receiveCoinsAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/receiving_addresses")));
         historyAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/history")));
+        miningAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/mining")));
     }
 
     QMainWindow::changeEvent(e);
