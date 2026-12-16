@@ -56,9 +56,9 @@ WalletFrame::WalletFrame(const PlatformStyle* _platformStyle, QWidget* parent)
     choices_layout->setContentsMargins(0, 12, 0, 0);
     choices_layout->setSpacing(20);
 
-    auto make_choice_button = [this, m_wallet_setup_widget](const QString& title, const QString& description) {
+    auto make_choice_button = [this](const QString& title, const QString& description) {
         auto* button = new QPushButton(m_wallet_setup_widget);
-        button->setText(title + QStringLiteral("\\n\\n") + description);
+        button->setText(title + QStringLiteral("\n\n") + description);
         button->setMinimumSize(240, 150);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         button->setCursor(Qt::PointingHandCursor);
