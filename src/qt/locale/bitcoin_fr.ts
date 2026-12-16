@@ -3949,6 +3949,26 @@ Accédez à Fichier &gt; Ouvrir un portefeuille pour en charger un.
         <source>Unable to decode PSBT from clipboard (invalid base64)</source>
         <translation>Impossible de décoder la TBSP du presse-papiers (le Base64 est invalide)</translation>
     </message>
+    <message>
+        <source>Please wait while Elitecoin synchronizes with the network. Wallet setup will be available when synchronization is complete.</source>
+        <translation>Veuillez patienter pendant la synchronisation d’Elitecoin avec le réseau. La configuration du portefeuille sera disponible une fois la synchronisation terminée.</translation>
+    </message>
+    <message>
+        <source>Your node is synchronized. Choose how you would like to get started.</source>
+        <translation>Votre nœud est synchronisé. Choisissez comment commencer.</translation>
+    </message>
+    <message>
+        <source>Start fresh with a brand-new wallet.</source>
+        <translation>Commencez avec un tout nouveau portefeuille.</translation>
+    </message>
+    <message>
+        <source>Restore an existing wallet</source>
+        <translation>Restaurer un portefeuille existant</translation>
+    </message>
+    <message>
+        <source>Recover a wallet from a backup file.</source>
+        <translation>Récupérez un portefeuille à partir d’un fichier de sauvegarde.</translation>
+    </message>
 </context>
 <context>
     <name>WalletModel</name>

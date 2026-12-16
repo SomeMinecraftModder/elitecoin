@@ -223,6 +223,7 @@ BitcoinGUI::BitcoinGUI(interfaces::Node& node, const PlatformStyle *_platformSty
         /** Create wallet frame and make it the central widget */
         walletFrame = new WalletFrame(_platformStyle, this);
         connect(walletFrame, &WalletFrame::createWalletButtonClicked, this, &BitcoinGUI::createWallet);
+        connect(walletFrame, &WalletFrame::restoreWalletButtonClicked, this, &BitcoinGUI::restoreWallet);
         connect(walletFrame, &WalletFrame::message, [this](const QString& title, const QString& message, unsigned int style) {
             this->message(title, message, style);
         });
@@ -561,36 +562,7 @@ void BitcoinGUI::createActions()
                 action->setEnabled(false);
             }
         });
-        connect(m_restore_wallet_action, &QAction::triggered, [this] {
-            //: Name of the wallet data file format.
-            QString name_data_file = tr("Wallet Data");
-
-            //: The title for Restore Wallet File Windows
-            QString title_windows = tr("Load Wallet Backup");
-
-            QString backup_file = GUIUtil::getOpenFileName(this, title_windows, QString(), name_data_file +  QLatin1String(" (*.dat *.wallet);;") + tr("All Files") + QLatin1String(" (*)"), nullptr);
-            if (backup_file.isEmpty()) return;
-
-            bool wallet_name_ok;
-            /*: Title of pop-up window shown when the user is attempting to
-                restore a wallet. */
-            QString title = tr("Restore Wallet");
-            //: Label of the input field where the name of the wallet is entered.
-            QString label = tr("Wallet Name");
-            QString wallet_name = QInputDialog::getText(this, title, label, QLineEdit::Normal, "", &wallet_name_ok);
-            if (!wallet_name_ok) return;
-            if (wallet_name.isEmpty()) {
-                QMessageBox::critical(nullptr, tr("Invalid Wallet Name"), tr("Wallet name cannot be empty"));
-                return;
-            }
-
-            auto activity = new RestoreWalletActivity(m_wallet_controller, this);
-            connect(activity, &RestoreWalletActivity::restored, this, &BitcoinGUI::setCurrentWallet, Qt::QueuedConnection);
-            connect(activity, &RestoreWalletActivity::restored, rpcConsole, &RPCConsole::setCurrentWallet, Qt::QueuedConnection);
-
-            auto backup_file_path = fs::PathFromString(backup_file.toStdString());
-            activity->restore(backup_file_path, wallet_name.toStdString());
-        });
+        connect(m_restore_wallet_action, &QAction::triggered, this, &BitcoinGUI::restoreWallet);
         connect(m_close_wallet_action, &QAction::triggered, [this] {
             m_wallet_controller->closeWallet(walletFrame->currentWalletModel(), this);
         });
@@ -1352,6 +1324,7 @@ void BitcoinGUI::setNumBlocks(int count, const QDateTime& blockDate, double nVer
         if(walletFrame)
         {
             walletFrame->showOutOfSyncWarning(false);
+            walletFrame->setInitialSyncComplete();
             modalOverlay->showHide(true, true);
         }
 #endif // ENABLE_WALLET
@@ -1408,6 +1381,31 @@ void BitcoinGUI::createWallet()
     connect(activity, &CreateWalletActivity::created, this, &BitcoinGUI::setCurrentWallet);
     connect(activity, &CreateWalletActivity::created, rpcConsole, &RPCConsole::setCurrentWallet);
     activity->create();
+#endif // ENABLE_WALLET
+}
+
+void BitcoinGUI::restoreWallet()
+{
+#ifdef ENABLE_WALLET
+    QString name_data_file = tr("Wallet Data");
+    QString title_windows = tr("Load Wallet Backup");
+    QString backup_file = GUIUtil::getOpenFileName(this, title_windows, QString(),
+        name_data_file + QLatin1String(" (*.dat *.wallet);;") + tr("All Files") + QLatin1String(" (*)"), nullptr);
+    if (backup_file.isEmpty()) return;
+
+    bool wallet_name_ok;
+    QString wallet_name = QInputDialog::getText(this, tr("Restore Wallet"), tr("Wallet Name"),
+        QLineEdit::Normal, QString(), &wallet_name_ok);
+    if (!wallet_name_ok) return;
+    if (wallet_name.isEmpty()) {
+        QMessageBox::critical(this, tr("Invalid Wallet Name"), tr("Wallet name cannot be empty"));
+        return;
+    }
+
+    auto activity = new RestoreWalletActivity(m_wallet_controller, this);
+    connect(activity, &RestoreWalletActivity::restored, this, &BitcoinGUI::setCurrentWallet, Qt::QueuedConnection);
+    connect(activity, &RestoreWalletActivity::restored, rpcConsole, &RPCConsole::setCurrentWallet, Qt::QueuedConnection);
+    activity->restore(fs::PathFromString(backup_file.toStdString()), wallet_name.toStdString());
 #endif // ENABLE_WALLET
 }
 
