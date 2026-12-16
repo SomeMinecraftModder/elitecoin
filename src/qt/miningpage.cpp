@@ -172,6 +172,7 @@ void MiningPage::setMiningUiState(bool mining)
     m_stop_button->setEnabled(mining);
     m_address->setEnabled(!mining);
     m_generate_address_button->setEnabled(!mining && m_wallet_model != nullptr);
+    m_threads->setEnabled(!mining);
 }
 
 void MiningPage::startMining()
@@ -195,6 +196,7 @@ void MiningPage::startMining()
     const std::string reward_address = address.toStdString();
     m_session_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const std::string session_id = m_session_id.toStdString();
+    const int mining_threads = m_threads->value();
     m_stop_requested.store(false, std::memory_order_relaxed);
     setMiningUiState(true);
     m_local_status->setText(tr("Mining continuously with Yespower…"));
@@ -206,7 +208,7 @@ void MiningPage::startMining()
 
     // The RPC checks this session's cancellation flag on every nonce attempt.
     // The worker is joined before its node or page can be detached/destroyed.
-    m_mining_thread = std::thread([this, node, reward_address, session_id] {
+    m_mining_thread = std::thread([this, node, reward_address, session_id, mining_threads] {
         QString final_status;
         try {
             UniValue params(UniValue::VARR);
@@ -214,7 +216,7 @@ void MiningPage::startMining()
             params.push_back(reward_address);
             params.push_back(std::numeric_limits<uint64_t>::max());
             params.push_back(session_id);
-            params.push_back(m_threads->value());
+            params.push_back(mining_threads);
             const UniValue result = node->executeRpc("generatetoaddress", params, "");
             const int blocks_found = result.isArray() ? static_cast<int>(result.size()) : 0;
             final_status = m_stop_requested.load(std::memory_order_relaxed)
