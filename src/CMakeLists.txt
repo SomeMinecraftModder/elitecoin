@@ -415,6 +415,21 @@ if(BUILD_UTIL)
 endif()
 
 
+# Elitecoin's offline Yespower genesis nonce search utility.
+if(BUILD_UTIL)
+  add_executable(elitecoin-genesis
+    elitecoin-genesis.cpp
+  )
+  target_link_libraries(elitecoin-genesis
+    PRIVATE
+      core_interface
+      bitcoin_common
+      bitcoin_util
+  )
+  install_binary_component(elitecoin-genesis)
+endif()
+
+
 if(BUILD_GUI)
   add_subdirectory(qt)
 endif()
