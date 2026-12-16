@@ -46,6 +46,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QCursor>
+#include <QColor>
 #include <QDateTime>
 #include <QDragEnterEvent>
 #include <QInputDialog>
@@ -56,6 +57,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProgressDialog>
+#include <QPalette>
 #include <QScreen>
 #include <QSettings>
 #include <QShortcut>
@@ -78,6 +80,108 @@
  */
 static constexpr int64_t MAX_BLOCK_TIME_GAP = 90 * 60;
 
+
+/** Apply the wallet-wide Elitecoin light/dark palette. Keep this in one place so
+ *  dialogs and dynamically-created widgets inherit the same appearance. */
+static void ApplyElitecoinTheme(bool dark)
+{
+    const QString style = dark ? QStringLiteral(R"(
+        QWidget { color: #e6eaf0; background-color: #171b24; }
+        QMainWindow, QDialog { background-color: #171b24; }
+        QMenuBar { background: #1d2330; border-bottom: 1px solid #30394a; padding: 5px; }
+        QMenuBar::item { padding: 7px 12px; border-radius: 6px; background: transparent; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #303d53; }
+        QMenu { background: #222a38; border: 1px solid #3a4659; padding: 5px; }
+        QMenu::item { padding: 7px 28px 7px 12px; border-radius: 5px; }
+        QToolBar { background: #1d2330; border: 0; border-bottom: 1px solid #30394a; spacing: 6px; padding: 8px; }
+        QToolButton { background: transparent; border: 0; border-radius: 7px; padding: 9px 13px; }
+        QToolButton:hover { background: #303d53; }
+        QToolButton:checked { color: #ffffff; background: #315fbd; }
+        QPushButton { color: #f7f9fc; background: #315fbd; border: 1px solid #3e70cf; border-radius: 7px; padding: 8px 16px; min-height: 18px; }
+        QPushButton:hover { background: #3d70d2; }
+        QPushButton:pressed { background: #274d9a; }
+        QPushButton:disabled { color: #778194; background: #2a3241; border-color: #343e50; }
+        QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+            background: #202735; color: #e6eaf0; border: 1px solid #3a4659;
+            border-radius: 6px; padding: 7px; selection-background-color: #315fbd;
+        }
+        QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus { border: 1px solid #6091ed; }
+        QComboBox::drop-down { border: 0; width: 24px; }
+        QTableView, QTreeView, QListView { background: #1c2330; alternate-background-color: #222b3a; border: 1px solid #30394a; border-radius: 7px; gridline-color: #30394a; selection-background-color: #315fbd; }
+        QHeaderView::section { color: #b9c3d3; background: #252e3d; border: 0; border-bottom: 1px solid #3a4659; padding: 9px; font-weight: 600; }
+        QTabWidget::pane { border: 1px solid #30394a; border-radius: 7px; }
+        QTabBar::tab { background: #202735; border: 0; padding: 9px 16px; margin-right: 3px; border-radius: 6px; }
+        QTabBar::tab:selected { color: white; background: #315fbd; }
+        QGroupBox { border: 1px solid #354154; border-radius: 8px; margin-top: 12px; padding: 12px; font-weight: 600; }
+        QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; }
+        QCheckBox, QRadioButton { spacing: 8px; }
+        QStatusBar { color: #b9c3d3; background: #1d2330; border-top: 1px solid #30394a; }
+        QScrollBar:vertical { background: #1b2230; width: 12px; margin: 2px; }
+        QScrollBar::handle:vertical { background: #46546b; border-radius: 5px; min-height: 24px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QToolTip { color: #f7f9fc; background: #252e3d; border: 1px solid #46546b; padding: 5px; }
+    )") : QStringLiteral(R"(
+        QWidget { color: #202938; background-color: #f5f7fb; }
+        QMainWindow, QDialog { background-color: #f5f7fb; }
+        QMenuBar { background: #ffffff; border-bottom: 1px solid #e3e8f0; padding: 5px; }
+        QMenuBar::item { padding: 7px 12px; border-radius: 6px; background: transparent; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #e8eef9; }
+        QMenu { background: #ffffff; border: 1px solid #dce3ed; padding: 5px; }
+        QMenu::item { padding: 7px 28px 7px 12px; border-radius: 5px; }
+        QToolBar { background: #ffffff; border: 0; border-bottom: 1px solid #e3e8f0; spacing: 6px; padding: 8px; }
+        QToolButton { background: transparent; border: 0; border-radius: 7px; padding: 9px 13px; }
+        QToolButton:hover { background: #edf2fa; }
+        QToolButton:checked { color: #ffffff; background: #315fbd; }
+        QPushButton { color: #ffffff; background: #315fbd; border: 1px solid #315fbd; border-radius: 7px; padding: 8px 16px; min-height: 18px; }
+        QPushButton:hover { background: #3d70d2; }
+        QPushButton:pressed { background: #274d9a; }
+        QPushButton:disabled { color: #98a2b3; background: #e8edf4; border-color: #e0e6ef; }
+        QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+            background: #ffffff; color: #202938; border: 1px solid #d6deea;
+            border-radius: 6px; padding: 7px; selection-background-color: #cbdcff;
+        }
+        QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus { border: 1px solid #648de0; }
+        QComboBox::drop-down { border: 0; width: 24px; }
+        QTableView, QTreeView, QListView { background: #ffffff; alternate-background-color: #f5f7fb; border: 1px solid #e1e7f0; border-radius: 7px; gridline-color: #edf0f5; selection-background-color: #dce8ff; }
+        QHeaderView::section { color: #596579; background: #f0f3f8; border: 0; border-bottom: 1px solid #e1e7f0; padding: 9px; font-weight: 600; }
+        QTabWidget::pane { border: 1px solid #e1e7f0; border-radius: 7px; }
+        QTabBar::tab { background: #edf1f7; border: 0; padding: 9px 16px; margin-right: 3px; border-radius: 6px; }
+        QTabBar::tab:selected { color: white; background: #315fbd; }
+        QGroupBox { border: 1px solid #dce3ed; border-radius: 8px; margin-top: 12px; padding: 12px; font-weight: 600; }
+        QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; }
+        QCheckBox, QRadioButton { spacing: 8px; }
+        QStatusBar { color: #596579; background: #ffffff; border-top: 1px solid #e3e8f0; }
+        QScrollBar:vertical { background: #f0f3f8; width: 12px; margin: 2px; }
+        QScrollBar::handle:vertical { background: #c5cfdd; border-radius: 5px; min-height: 24px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QToolTip { color: #202938; background: #ffffff; border: 1px solid #d6deea; padding: 5px; }
+    )");
+    qApp->setStyleSheet(style);
+    QPalette palette = qApp->palette();
+    if (dark) {
+        palette.setColor(QPalette::Window, QColor("#171b24"));
+        palette.setColor(QPalette::WindowText, QColor("#e6eaf0"));
+        palette.setColor(QPalette::Base, QColor("#202735"));
+        palette.setColor(QPalette::AlternateBase, QColor("#252e3d"));
+        palette.setColor(QPalette::Text, QColor("#e6eaf0"));
+        palette.setColor(QPalette::Button, QColor("#222a38"));
+        palette.setColor(QPalette::ButtonText, QColor("#e6eaf0"));
+        palette.setColor(QPalette::Highlight, QColor("#315fbd"));
+        palette.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    } else {
+        palette.setColor(QPalette::Window, QColor("#f5f7fb"));
+        palette.setColor(QPalette::WindowText, QColor("#202938"));
+        palette.setColor(QPalette::Base, QColor("#ffffff"));
+        palette.setColor(QPalette::AlternateBase, QColor("#f5f7fb"));
+        palette.setColor(QPalette::Text, QColor("#202938"));
+        palette.setColor(QPalette::Button, QColor("#ffffff"));
+        palette.setColor(QPalette::ButtonText, QColor("#202938"));
+        palette.setColor(QPalette::Highlight, QColor("#315fbd"));
+        palette.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    }
+    qApp->setPalette(palette);
+}
+
 const std::string BitcoinGUI::DEFAULT_UIPLATFORM =
 #if defined(Q_OS_MACOS)
         "macosx"
@@ -96,6 +200,7 @@ BitcoinGUI::BitcoinGUI(interfaces::Node& node, const PlatformStyle *_platformSty
     m_network_style(networkStyle)
 {
     QSettings settings;
+    ApplyElitecoinTheme(settings.value("theme", "light").toString() == "dark");
     if (!restoreGeometry(settings.value("MainWindowGeometry").toByteArray())) {
         // Restore failed (perhaps missing setting), center the window
         move(QGuiApplication::primaryScreen()->availableGeometry().center() - frameGeometry().center());
@@ -381,6 +486,16 @@ void BitcoinGUI::createActions()
     showHelpMessageAction->setMenuRole(QAction::NoRole);
     showHelpMessageAction->setStatusTip(tr("Show the %1 help message to get a list with possible Elitecoin command-line options").arg(CLIENT_NAME));
 
+    themeAction = new QAction(tr("Dark theme"), this);
+    themeAction->setCheckable(true);
+    themeAction->setChecked(QSettings().value("theme", "light").toString() == "dark");
+    themeAction->setStatusTip(tr("Switch between the light and dark wallet appearance"));
+    connect(themeAction, &QAction::toggled, this, [](bool dark) {
+        QSettings settings;
+        settings.setValue("theme", dark ? "dark" : "light");
+        ApplyElitecoinTheme(dark);
+    });
+
     m_mask_values_action = new QAction(tr("&Mask values"), this);
     m_mask_values_action->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M));
     m_mask_values_action->setStatusTip(tr("Mask the values in the Overview tab"));
@@ -596,6 +711,8 @@ void BitcoinGUI::createMenuBar()
         settings->addAction(m_mask_values_action);
         settings->addSeparator();
     }
+    settings->addAction(themeAction);
+    settings->addSeparator();
     settings->addAction(optionsAction);
 
     QMenu* window_menu = appMenuBar->addMenu(tr("&Window"));
