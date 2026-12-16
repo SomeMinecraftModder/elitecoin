@@ -267,10 +267,11 @@ static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t&
             return true;
         }
     } else {
-        while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(block.GetPoWHash(), block.nBits, chainman.GetConsensus()) && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
+        while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
+            g_local_mining_hashes.fetch_add(1, std::memory_order_relaxed);
+            if (CheckProofOfWork(block.GetPoWHash(), block.nBits, chainman.GetConsensus())) break;
             ++block.nNonce;
             --max_tries;
-            g_local_mining_hashes.fetch_add(1, std::memory_order_relaxed);
         }
         if (max_tries == 0 || chainman.m_interrupt || (cancel && cancel->load(std::memory_order_relaxed))) return false;
         if (block.nNonce == std::numeric_limits<uint32_t>::max()) return true;
