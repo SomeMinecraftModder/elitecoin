@@ -80,6 +80,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <thread>
 
 using interfaces::BlockRef;
 using node::BlockAssembler;
@@ -93,6 +94,7 @@ using util::ToString;
 // flag so stopping the wallet miner never interrupts node shutdown or other RPCs.
 static std::mutex g_mining_sessions_mutex;
 static std::map<std::string, std::shared_ptr<std::atomic<bool>>> g_mining_sessions;
+static std::atomic<uint64_t> g_local_mining_hashes{0};
 // Covers a Stop click that arrives just before the worker's RPC is registered.
 // Pending cancellations cover the small race between the GUI Stop click and
 // the worker entering generatetoaddress. Bound both their lifetime and count:
@@ -223,41 +225,74 @@ static RPCMethod getnetworkhashps()
     };
 }
 
-static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t& max_tries, std::shared_ptr<const CBlock>& block_out, bool process_new_block, const std::atomic<bool>* cancel = nullptr)
+static bool GenerateBlock(ChainstateManager& chainman, CBlock&& block, uint64_t& max_tries, std::shared_ptr<const CBlock>& block_out, bool process_new_block, const std::atomic<bool>* cancel = nullptr, int thread_count = 1)
 {
     block_out.reset();
     block.hashMerkleRoot = BlockMerkleRoot(block);
 
-    while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !CheckProofOfWork(block.GetPoWHash(), block.nBits, chainman.GetConsensus()) && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
-        ++block.nNonce;
-        --max_tries;
-    }
-    if (max_tries == 0 || chainman.m_interrupt || (cancel && cancel->load(std::memory_order_relaxed))) {
-        return false;
-    }
-    if (block.nNonce == std::numeric_limits<uint32_t>::max()) {
-        return true;
+    if (thread_count > 1) {
+        const uint64_t initial_tries{max_tries};
+        std::atomic<uint64_t> next_nonce{block.nNonce};
+        std::atomic<uint64_t> attempts{0};
+        std::atomic<uint64_t> winning_nonce{std::numeric_limits<uint64_t>::max()};
+        std::atomic<bool> found{false};
+        std::vector<std::thread> workers;
+        workers.reserve(thread_count);
+        for (int i = 0; i < thread_count; ++i) {
+            workers.emplace_back([&, worker_block = block]() mutable {
+                while (!found.load(std::memory_order_relaxed) && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
+                    const uint64_t nonce{next_nonce.fetch_add(1, std::memory_order_relaxed)};
+                    if (nonce > std::numeric_limits<uint32_t>::max()) break;
+                    const uint64_t attempt{attempts.fetch_add(1, std::memory_order_relaxed)};
+                    if (attempt >= initial_tries) break;
+                    worker_block.nNonce = static_cast<uint32_t>(nonce);
+                    g_local_mining_hashes.fetch_add(1, std::memory_order_relaxed);
+                    if (CheckProofOfWork(worker_block.GetPoWHash(), worker_block.nBits, chainman.GetConsensus())) {
+                        bool expected{false};
+                        if (found.compare_exchange_strong(expected, true, std::memory_order_relaxed)) {
+                            winning_nonce.store(nonce, std::memory_order_relaxed);
+                        }
+                        break;
+                    }
+                }
+            });
+        }
+        for (auto& worker : workers) worker.join();
+        const uint64_t used{attempts.load(std::memory_order_relaxed)};
+        max_tries = used >= initial_tries ? 0 : initial_tries - used;
+        if (found.load(std::memory_order_relaxed)) {
+            block.nNonce = static_cast<uint32_t>(winning_nonce.load(std::memory_order_relaxed));
+        } else {
+            if (max_tries == 0 || chainman.m_interrupt || (cancel && cancel->load(std::memory_order_relaxed))) return false;
+            return true;
+        }
+    } else {
+        while (max_tries > 0 && block.nNonce < std::numeric_limits<uint32_t>::max() && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
+            g_local_mining_hashes.fetch_add(1, std::memory_order_relaxed);
+            if (CheckProofOfWork(block.GetPoWHash(), block.nBits, chainman.GetConsensus())) break;
+            ++block.nNonce;
+            --max_tries;
+        }
+        if (max_tries == 0 || chainman.m_interrupt || (cancel && cancel->load(std::memory_order_relaxed))) return false;
+        if (block.nNonce == std::numeric_limits<uint32_t>::max()) return true;
     }
 
     block_out = std::make_shared<const CBlock>(std::move(block));
-
     if (!process_new_block) return true;
-
     if (!chainman.ProcessNewBlock(block_out, /*force_processing=*/true, /*min_pow_checked=*/true, nullptr)) {
         throw JSONRPCError(RPC_INTERNAL_ERROR, "ProcessNewBlock, block not accepted");
     }
-
     return true;
 }
 
-static UniValue generateBlocks(ChainstateManager& chainman, node::BlockTemplateManager& block_template_manager, const CScript& coinbase_output_script, int nGenerate, uint64_t nMaxTries, const std::atomic<bool>* cancel = nullptr)
+static UniValue generateBlocks(ChainstateManager& chainman, node::BlockTemplateManager& block_template_manager, const CScript& coinbase_output_script, int nGenerate, uint64_t nMaxTries, const std::atomic<bool>* cancel = nullptr, int thread_count = 1)
 {
     UniValue blockHashes(UniValue::VARR);
     while (nGenerate > 0 && !chainman.m_interrupt && !(cancel && cancel->load(std::memory_order_relaxed))) {
         auto block_template{block_template_manager.CreateNewTemplate({.coinbase_output_script = coinbase_output_script})};
 
         std::shared_ptr<const CBlock> block_out;
-        if (!GenerateBlock(chainman, CBlock{block_template->block}, nMaxTries, block_out, /*process_new_block=*/true, cancel)) {
+        if (!GenerateBlock(chainman, CBlock{block_template->block}, nMaxTries, block_out, /*process_new_block=*/true, cancel, thread_count)) {
             break;
         }
 
@@ -358,6 +393,7 @@ static RPCMethod generatetoaddress()
              {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "The address to send the newly generated bitcoin to."},
              {"maxtries", RPCArg::Type::NUM, RPCArg::Default{DEFAULT_MAX_TRIES}, "How many iterations to try."},
              {"session_id", RPCArg::Type::STR, RPCArg::Optional::OMITTED, "Optional unique mining session identifier, cancellable with stopgenerating."},
+             {"threads", RPCArg::Type::NUM, RPCArg::Default{0}, "CPU worker count; 0 uses all available logical processors (maximum 64)."},
          },
          RPCResult{
              RPCResult::Type::ARR, "", "hashes of blocks generated",
@@ -374,6 +410,8 @@ static RPCMethod generatetoaddress()
 {
     const int num_blocks{self.Arg<int>("nblocks")};
     const uint64_t max_tries{self.Arg<uint64_t>("maxtries")};
+    const int requested_threads{self.Arg<int>("threads")};
+    const int thread_count{requested_threads == 0 ? static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 1U, 64U)) : std::clamp(requested_threads, 1, 64)};
 
     CTxDestination destination = DecodeDestination(request.params[1].get_str());
     if (!IsValidDestination(destination)) {
@@ -385,14 +423,29 @@ static RPCMethod generatetoaddress()
     node::BlockTemplateManager& block_template_manager = EnsureBlockTemplateManager(node);
 
     CScript coinbase_output_script = GetScriptForDestination(destination);
+    g_local_mining_hashes.store(0, std::memory_order_relaxed);
     if (request.params.size() > 3 && request.params[3].isStr()) {
         MiningSessionRegistration session{request.params[3].get_str()};
-        return generateBlocks(chainman, block_template_manager, coinbase_output_script, num_blocks, max_tries, session.CancellationFlag());
+        return generateBlocks(chainman, block_template_manager, coinbase_output_script, num_blocks, max_tries, session.CancellationFlag(), thread_count);
     }
 
-    return generateBlocks(chainman, block_template_manager, coinbase_output_script, num_blocks, max_tries);
+    return generateBlocks(chainman, block_template_manager, coinbase_output_script, num_blocks, max_tries, nullptr, thread_count);
 },
     };
+}
+
+static RPCMethod getminingstatus()
+{
+    return RPCMethod{"getminingstatus", "Return local mining statistics for the current GUI mining session.", {},
+        RPCResult{RPCResult::Type::OBJ, "", "local mining statistics", {
+            {RPCResult::Type::NUM, "hashes", "Proof-of-work hashes attempted since the current mining session started."},
+        }},
+        RPCExamples{HelpExampleCli("getminingstatus", "")},
+        [](const RPCMethod& self, const JSONRPCRequest& request) -> UniValue {
+            UniValue result{UniValue::VOBJ};
+            result.pushKV("hashes", g_local_mining_hashes.load(std::memory_order_relaxed));
+            return result;
+        }};
 }
 
 static RPCMethod stopgenerating()
@@ -1268,6 +1321,7 @@ void RegisterMiningRPCCommands(CRPCTable& t)
 
         {"hidden", &generatetoaddress},
         {"hidden", &stopgenerating},
+        {"hidden", &getminingstatus},
         {"hidden", &generatetodescriptor},
         {"hidden", &generateblock},
         {"hidden", &generate},

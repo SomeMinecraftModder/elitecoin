@@ -10,6 +10,7 @@
 #include <QString>
 
 #include <atomic>
+#include <cstdint>
 #include <thread>
 
 class ClientModel;
@@ -51,6 +52,8 @@ private:
     QLabel* m_backend_notice{nullptr};
     QLabel* m_local_status{nullptr};
     QLabel* m_session_duration{nullptr};
+    QLabel* m_local_hashrate{nullptr};
+    QSpinBox* m_threads{nullptr};
     QLineEdit* m_address{nullptr};
     QPushButton* m_generate_address_button{nullptr};
     QPushButton* m_start_button{nullptr};
@@ -58,6 +61,8 @@ private:
     QString m_session_id;
     std::atomic<bool> m_stop_requested{false};
     QElapsedTimer m_session_timer;
+    QElapsedTimer m_last_hash_sample_time;
+    uint64_t m_last_hash_sample{0};
     std::thread m_mining_thread;
 };
 

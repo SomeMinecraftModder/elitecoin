@@ -22,6 +22,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTimer>
+#include <QThread>
 #include <QUuid>
 #include <QVBoxLayout>
 
@@ -53,6 +54,8 @@ MiningPage::MiningPage(QWidget* parent)
       m_backend_notice(new QLabel(this)),
       m_local_status(new QLabel(tr("Mining is stopped."), this)),
       m_session_duration(new QLabel(tr("Not started"), this)),
+      m_local_hashrate(new QLabel(tr("—"), this)),
+      m_threads(new QSpinBox(this)),
       m_address(new QLineEdit(this)),
       m_generate_address_button(new QPushButton(tr("Generate wallet address"), this)),
       m_start_button(new QPushButton(tr("Start mining"), this)),
@@ -96,6 +99,12 @@ MiningPage::MiningPage(QWidget* parent)
     m_stop_button->setEnabled(false);
     mining_layout->addRow(tr("Miner status"), m_local_status);
     mining_layout->addRow(tr("Session duration"), m_session_duration);
+    mining_layout->addRow(tr("Computer hashrate"), m_local_hashrate);
+    m_threads->setRange(0, 64);
+    m_threads->setSpecialValueText(tr("Auto (%1 threads)").arg(QThread::idealThreadCount()));
+    m_threads->setValue(0);
+    m_threads->setToolTip(tr("Number of CPU mining workers. 0 automatically uses all logical processors."));
+    mining_layout->addRow(tr("CPU mining threads (0 = auto)"), m_threads);
 
     m_backend_notice->setWordWrap(true);
     m_backend_notice->setText(tr("Mining runs continuously until you press Stop. Stop requests cancellation inside the Yespower nonce-search loop. Closing the page or detaching the node also requests cancellation before waiting for the worker to exit."));
@@ -107,7 +116,7 @@ MiningPage::MiningPage(QWidget* parent)
     connect(m_stop_button, &QPushButton::clicked, this, &MiningPage::stopMining);
     connect(m_generate_address_button, &QPushButton::clicked, this, &MiningPage::generateRewardAddress);
     connect(m_refresh_timer, &QTimer::timeout, this, &MiningPage::refresh);
-    m_refresh_timer->start(5000);
+    m_refresh_timer->start(1000);
 }
 
 MiningPage::~MiningPage()
@@ -164,6 +173,7 @@ void MiningPage::setMiningUiState(bool mining)
     m_stop_button->setEnabled(mining);
     m_address->setEnabled(!mining);
     m_generate_address_button->setEnabled(!mining && m_wallet_model != nullptr);
+    m_threads->setEnabled(!mining);
 }
 
 void MiningPage::startMining()
@@ -187,15 +197,19 @@ void MiningPage::startMining()
     const std::string reward_address = address.toStdString();
     m_session_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const std::string session_id = m_session_id.toStdString();
+    const int mining_threads = m_threads->value();
     m_stop_requested.store(false, std::memory_order_relaxed);
     setMiningUiState(true);
     m_local_status->setText(tr("Mining continuously with Yespower…"));
     m_session_timer.start();
     m_session_duration->setText(formatMiningDuration(0));
+    m_last_hash_sample = 0;
+    m_last_hash_sample_time.start();
+    m_local_hashrate->setText(tr("Measuring…"));
 
     // The RPC checks this session's cancellation flag on every nonce attempt.
     // The worker is joined before its node or page can be detached/destroyed.
-    m_mining_thread = std::thread([this, node, reward_address, session_id] {
+    m_mining_thread = std::thread([this, node, reward_address, session_id, mining_threads] {
         QString final_status;
         try {
             UniValue params(UniValue::VARR);
@@ -203,6 +217,7 @@ void MiningPage::startMining()
             params.push_back(reward_address);
             params.push_back(std::numeric_limits<uint64_t>::max());
             params.push_back(session_id);
+            params.push_back(mining_threads);
             const UniValue result = node->executeRpc("generatetoaddress", params, "");
             const int blocks_found = result.isArray() ? static_cast<int>(result.size()) : 0;
             final_status = m_stop_requested.load(std::memory_order_relaxed)
@@ -251,6 +266,23 @@ void MiningPage::refresh()
 {
     if (m_session_timer.isValid() && m_mining_thread.joinable()) {
         m_session_duration->setText(formatMiningDuration(m_session_timer.elapsed()));
+        try {
+            UniValue mining_params(UniValue::VARR);
+            const UniValue status = m_client_model->node().executeRpc("getminingstatus", mining_params, "");
+            if (status.isObject() && status.exists("hashes")) {
+                const uint64_t hashes = status["hashes"].getInt<uint64_t>();
+                const qint64 elapsed_ms = m_last_hash_sample_time.restart();
+                if (elapsed_ms > 0) {
+                    const double rate = static_cast<double>(hashes - m_last_hash_sample) * 1000.0 / elapsed_ms;
+                    const double scaled = rate >= 1e6 ? rate / 1e6 : rate >= 1e3 ? rate / 1e3 : rate;
+                    const QString units = rate >= 1e6 ? tr(" MH/s") : rate >= 1e3 ? tr(" kH/s") : tr(" H/s");
+                    m_local_hashrate->setText(QString::number(scaled, 'f', 2) + units);
+                }
+                m_last_hash_sample = hashes;
+            }
+        } catch (const std::exception&) {
+            m_local_hashrate->setText(tr("Unavailable"));
+        }
     }
 
     if (!m_client_model) {
