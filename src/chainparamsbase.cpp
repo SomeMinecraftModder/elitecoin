@@ -62,7 +62,8 @@ std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ArgsManager& args,
 {
     switch (chain) {
     case ChainType::MAIN:
-        return std::make_unique<CBaseChainParams>("elitecoin", 19332);
+        // Mainnet data lives directly in the default Elitecoin data directory.
+        return std::make_unique<CBaseChainParams>("", 19332);
     case ChainType::TESTNET:
         return std::make_unique<CBaseChainParams>("elitecoin-testnet", 19342);
     case ChainType::TESTNET4:

@@ -842,36 +842,38 @@ bool HasTestOption(const ArgsManager& args, const std::string& test_option)
 
 fs::path GetDefaultDataDir()
 {
-    // Windows:
-    //   old: C:\Users\Username\AppData\Roaming\Bitcoin
-    //   new: C:\Users\Username\AppData\Local\Bitcoin
-    // macOS: ~/Library/Application Support/Bitcoin
-    // Unix-like: ~/.bitcoin
+    // Elitecoin uses a dedicated data directory. If the previous Elitecoin
+    // directory exists, keep using it to avoid silently starting with an
+    // empty chainstate or wallet after upgrading.
 #ifdef WIN32
-    // Windows
-    // Check for existence of datadir in old location and keep it there
-    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "Bitcoin";
+    const fs::path new_path = GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "Elitecoin";
+    const fs::path legacy_path = GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "Bitcoin" / "elitecoin";
+    if (fs::exists(new_path)) return new_path;
     if (fs::exists(legacy_path)) return legacy_path;
-
-    // Otherwise, fresh installs can start in the new, "proper" location
-    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "Bitcoin";
+    // Also recognize the older roaming profile location.
+    const fs::path legacy_roaming_path = GetSpecialFolderPath(CSIDL_APPDATA) / "Bitcoin" / "elitecoin";
+    if (fs::exists(legacy_roaming_path)) return legacy_roaming_path;
+    return new_path;
 #else
-    fs::path pathRet;
-    char* pszHome = getenv("HOME");
-    if (pszHome == nullptr || strlen(pszHome) == 0)
-        pathRet = fs::path("/");
-    else
-        pathRet = fs::path(pszHome);
+    fs::path home;
+    const char* home_env = getenv("HOME");
+    if (home_env == nullptr || strlen(home_env) == 0) {
+        home = fs::path("/");
+    } else {
+        home = fs::path(home_env);
+    }
 #ifdef __APPLE__
-    // macOS
-    return pathRet / "Library/Application Support/Bitcoin";
+    const fs::path new_path = home / "Library/Application Support/Elitecoin";
+    const fs::path legacy_path = home / "Library/Application Support/Bitcoin/elitecoin";
 #else
-    // Unix-like
-    return pathRet / ".bitcoin";
+    const fs::path new_path = home / ".elitecoin";
+    const fs::path legacy_path = home / ".bitcoin" / "elitecoin";
 #endif
+    if (fs::exists(new_path)) return new_path;
+    if (fs::exists(legacy_path)) return legacy_path;
+    return new_path;
 #endif
 }
-
 bool CheckDataDirOption(const ArgsManager& args)
 {
     const fs::path datadir{args.GetPathArg("-datadir")};
