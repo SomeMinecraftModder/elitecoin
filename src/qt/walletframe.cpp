@@ -38,24 +38,62 @@ WalletFrame::WalletFrame(const PlatformStyle* _platformStyle, QWidget* parent)
     walletFrameLayout->setContentsMargins(0,0,0,0);
     walletFrameLayout->addWidget(walletStack);
 
-    // hbox for no wallet
+    // First-run wallet onboarding. Keep the choices hidden until the initial
+    // blockchain sync is complete so new users are not prompted prematurely.
     QGroupBox* no_wallet_group = new QGroupBox(walletStack);
     QVBoxLayout* no_wallet_layout = new QVBoxLayout(no_wallet_group);
+    no_wallet_layout->setContentsMargins(48, 36, 48, 36);
+    no_wallet_layout->setSpacing(18);
 
-    QLabel *noWallet = new QLabel(tr("No wallet has been loaded.\nGo to File > Open Wallet to load a wallet.\n- OR -"));
-    noWallet->setAlignment(Qt::AlignCenter);
-    no_wallet_layout->addWidget(noWallet, 0, Qt::AlignHCenter | Qt::AlignBottom);
+    m_no_wallet_status = new QLabel(tr("Please wait while Elitecoin synchronizes with the network. Wallet setup will be available when synchronization is complete."), no_wallet_group);
+    m_no_wallet_status->setAlignment(Qt::AlignCenter);
+    m_no_wallet_status->setWordWrap(true);
+    m_no_wallet_status->setMaximumWidth(620);
+    no_wallet_layout->addWidget(m_no_wallet_status, 0, Qt::AlignHCenter);
 
-    // A button for create wallet dialog
-    QPushButton* create_wallet_button = new QPushButton(tr("Create a new wallet"), walletStack);
+    m_wallet_setup_widget = new QWidget(no_wallet_group);
+    QHBoxLayout* choices_layout = new QHBoxLayout(m_wallet_setup_widget);
+    choices_layout->setContentsMargins(0, 12, 0, 0);
+    choices_layout->setSpacing(20);
+
+    auto make_choice_button = [this, m_wallet_setup_widget](const QString& title, const QString& description) {
+        auto* button = new QPushButton(m_wallet_setup_widget);
+        button->setText(title + QStringLiteral("\\n\\n") + description);
+        button->setMinimumSize(240, 150);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setStyleSheet(QStringLiteral(
+            "QPushButton { padding: 22px; font-size: 16px; font-weight: 600; "
+            "border: 1px solid palette(mid); border-radius: 10px; background: palette(base); }"
+            "QPushButton:hover { border: 2px solid palette(highlight); background: palette(alternate-base); }"
+            "QPushButton:pressed { background: palette(midlight); }"));
+        return button;
+    };
+
+    QPushButton* create_wallet_button = make_choice_button(tr("Create a new wallet"), tr("Start fresh with a brand-new wallet."));
+    QPushButton* restore_wallet_button = make_choice_button(tr("Restore an existing wallet"), tr("Recover a wallet from a backup file."));
     connect(create_wallet_button, &QPushButton::clicked, this, &WalletFrame::createWalletButtonClicked);
-    no_wallet_layout->addWidget(create_wallet_button, 0, Qt::AlignHCenter | Qt::AlignTop);
+    connect(restore_wallet_button, &QPushButton::clicked, this, &WalletFrame::restoreWalletButtonClicked);
+    choices_layout->addWidget(create_wallet_button);
+    choices_layout->addWidget(restore_wallet_button);
+    m_wallet_setup_widget->setVisible(false);
+    no_wallet_layout->addWidget(m_wallet_setup_widget);
     no_wallet_group->setLayout(no_wallet_layout);
 
     walletStack->addWidget(no_wallet_group);
 }
 
 WalletFrame::~WalletFrame() = default;
+
+void WalletFrame::setInitialSyncComplete()
+{
+    if (m_initial_sync_complete) return;
+    m_initial_sync_complete = true;
+    if (m_no_wallet_status) {
+        m_no_wallet_status->setText(tr("Your node is synchronized. Choose how you would like to get started."));
+    }
+    if (m_wallet_setup_widget) m_wallet_setup_widget->setVisible(true);
+}
 
 void WalletFrame::setClientModel(ClientModel *_clientModel)
 {
