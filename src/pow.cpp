@@ -11,6 +11,36 @@
 #include <uint256.h>
 #include <util/check.h>
 
+#include <boost/multiprecision/cpp_int.hpp>
+
+
+// Convert through the canonical big-endian hex representation. ASERT's
+// intermediate product can require up to 264 bits for ELITE's 247-bit
+// proof-of-work limit, so it must not be evaluated in arith_uint256.
+static boost::multiprecision::cpp_int ToBigInt(const arith_uint256& value)
+{
+    boost::multiprecision::cpp_int result{0};
+    for (const char digit : value.GetHex()) {
+        result <<= 4;
+        if (digit >= '0' && digit <= '9') result += digit - '0';
+        else if (digit >= 'a' && digit <= 'f') result += digit - 'a' + 10;
+        else if (digit >= 'A' && digit <= 'F') result += digit - 'A' + 10;
+        else assert(false);
+    }
+    return result;
+}
+
+static arith_uint256 FromBigInt(boost::multiprecision::cpp_int value)
+{
+    uint256 blob;
+    for (unsigned int i = 0; i < 32; ++i) {
+        blob.begin()[i] = static_cast<unsigned char>((value & 0xff).convert_to<unsigned int>());
+        value >>= 8;
+    }
+    assert(value == 0);
+    return UintToArith256(blob);
+}
+
 // Calculate the next target using the canonical BCH ASERT approximation.
 // The first mined block is the immutable anchor (height 1, its timestamp and nBits).
 unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nHeight, const Consensus::Params& params)
@@ -51,29 +81,29 @@ unsigned int CalculateASERT(const CBlockIndex* pindexLast, int64_t nTime, int nH
 
     arith_uint256 target;
     target.SetCompact(anchor->nBits);
-    // The mainnet proof-of-work limit is below 2^239, so multiplying any
-    // valid anchor target by the maximum 17-bit ASERT factor fits in 256 bits.
-    target *= static_cast<uint32_t>(factor);
-
     const arith_uint256 pow_limit = UintToArith256(params.powLimit);
+
+    // Keep the full 16.16 product and shift order. ELITE's mainnet target is
+    // 247 bits, so target * factor can require 264 bits; doing this in
+    // arith_uint256 silently discards the carry and changes consensus.
+    // The intermediate is bounded: shifts outside [-256, 255] can be
+    // saturated without constructing an unnecessarily large integer.
+    if (shifts >= 256) return pow_limit.GetCompact();
+    if (shifts <= -256) return arith_uint256{1}.GetCompact();
+
+    boost::multiprecision::cpp_int target_wide = ToBigInt(target);
+    target_wide *= factor;
     if (shifts > 0) {
-        // Check the final (post-16.16) value before shifting to avoid overflow.
-        if (shifts >= 256) return pow_limit.GetCompact();
-        const unsigned int shift = static_cast<unsigned int>(shifts);
-        if (shift <= 16) {
-            if (target > (pow_limit << (16 - shift))) return pow_limit.GetCompact();
-        } else {
-            if (target > (pow_limit >> (shift - 16))) return pow_limit.GetCompact();
-        }
-        target <<= shift;
+        target_wide <<= static_cast<unsigned int>(shifts);
     } else if (shifts < 0) {
-        if (shifts <= -256) target = 0;
-        else target >>= static_cast<unsigned int>(-shifts);
+        target_wide >>= static_cast<unsigned int>(-shifts);
     }
-    target >>= 16;
-    if (target == 0) target = 1;
-    if (target > pow_limit) target = pow_limit;
-    return target.GetCompact();
+    target_wide >>= 16;
+
+    const boost::multiprecision::cpp_int pow_limit_wide = ToBigInt(pow_limit);
+    if (target_wide == 0) target_wide = 1;
+    if (target_wide > pow_limit_wide) target_wide = pow_limit_wide;
+    return FromBigInt(target_wide).GetCompact();
 }
 
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
