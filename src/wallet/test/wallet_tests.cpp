@@ -242,7 +242,9 @@ BOOST_FIXTURE_TEST_CASE(bip39_wallet_rescans_historical_payment, BIP39RecoveryTe
 
     {
         LOCK(original->cs_wallet);
-        BOOST_CHECK(original->mapWallet.contains(payment_hash));
+        const auto payment_it{original->mapWallet.find(payment_hash)};
+        BOOST_REQUIRE(payment_it != original->mapWallet.end());
+        BOOST_CHECK(payment_it->second.isConfirmed());
     }
 
     // Create the restored wallet only after the payment is confirmed, so it
@@ -262,7 +264,9 @@ BOOST_FIXTURE_TEST_CASE(bip39_wallet_rescans_historical_payment, BIP39RecoveryTe
 
     {
         LOCK(restored->cs_wallet);
-        BOOST_CHECK(restored->mapWallet.contains(payment_hash));
+        const auto payment_it{restored->mapWallet.find(payment_hash)};
+        BOOST_REQUIRE(payment_it != restored->mapWallet.end());
+        BOOST_CHECK(payment_it->second.isConfirmed());
     }
     BOOST_CHECK(restored_interface->isSpendable(*original_destination));
 
