@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <utility>
 
 BOOST_AUTO_TEST_SUITE(bip39_tests)
 
