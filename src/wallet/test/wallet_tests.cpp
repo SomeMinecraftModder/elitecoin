@@ -28,6 +28,7 @@
 #include <consensus/validation.h>
 #include <interfaces/chain.h>
 #include <key_io.h>
+#include <node/mining_types.h>
 #include <node/types.h>
 #include <policy/feerate.h>
 #include <policy/policy.h>
@@ -234,7 +235,7 @@ BOOST_FIXTURE_TEST_CASE(bip39_wallet_rescans_historical_payment, BIP39RecoveryTe
     std::map<int, bilingual_str> input_errors;
     BOOST_REQUIRE(SignTransaction(payment, &keystore, coins, {.sighash_type = SIGHASH_ALL}, input_errors));
 
-    const uint256 payment_hash{payment.GetHash()};
+    const Txid payment_hash{payment.GetHash()};
     std::string broadcast_error;
     BOOST_REQUIRE(BroadcastTestSimpleSpend(*m_node.chain, *m_node.chainman, payment, broadcast_error));
     const COutPoint payment_block{MineBlock(m_node, {.coinbase_output_script = mining_script})};
