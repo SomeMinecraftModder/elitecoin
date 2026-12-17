@@ -43,6 +43,8 @@ namespace falcon {
  */
 inline constexpr std::size_t WITNESS_ITEM_COUNT{2};
 inline constexpr std::size_t WITNESS_MAX_BYTES{SIGNATURE_SIZE + PUBLIC_KEY_SIZE};
+inline constexpr std::size_t WITNESS_MAX_ITEM_BYTES{2'048};
+inline constexpr std::size_t WITNESS_MAX_TOTAL_BYTES{10'000};
 
 [[nodiscard]] bool VerifyWitness(
     const CTransaction& tx,
