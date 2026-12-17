@@ -794,16 +794,23 @@ static RPCMethod createwalletdescriptor()
 
             CExtPubKey xpub;
             if (hdkey.isNull()) {
-                HDPubKeyMap active_xpubs = pwallet->GetHDPubKeys(HDKeyFilter::Active);
-                if (active_xpubs.size() != 1) {
-                    throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Unable to determine which HD key to use from active descriptors. Please specify with 'hdkey'");
+                // Active descriptors contain account-level xpubs. A new
+                // address type needs the master key so its own hardened
+                // purpose/account path can be derived. addhdkey stores that
+                // master key in an unused(KEY) descriptor.
+                HDPubKeyMap master_xpubs = pwallet->GetHDPubKeys(HDKeyFilter::UnusedKey);
+                if (master_xpubs.size() != 1) {
+                    throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Unable to determine which master HD key to use. Please specify with 'hdkey'");
                 }
-                xpub = active_xpubs.begin()->first;
+                xpub = master_xpubs.begin()->first;
             } else {
                 xpub = DecodeExtPubKey(hdkey.get_str());
                 if (!xpub.pubkey.IsValid()) {
                     throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Unable to parse HD key. Please provide a valid xpub");
                 }
+            }
+            if (xpub.nDepth != 0) {
+                throw JSONRPCError(RPC_INVALID_PARAMETER, "The HD key must be a master extended public key (depth 0), not an account or child key");
             }
 
             // Recover the original extended private key. Reconstructing it from
