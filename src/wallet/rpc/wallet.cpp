@@ -806,18 +806,53 @@ static RPCMethod createwalletdescriptor()
                 }
             }
 
-            std::optional<CKey> key = pwallet->GetKey(xpub.pubkey.GetID());
-            if (!key) {
+            // Recover the original extended private key. Reconstructing it from
+            // only the public key and its private child loses the extended-key
+            // metadata needed for correct hardened account derivation.
+            std::optional<CExtKey> master_key = pwallet->GetExtKey(xpub);
+            if (!master_key) {
                 throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, strprintf("Private key for %s is not known", EncodeExtPubKey(xpub)));
             }
-            CExtKey active_hdkey(xpub, *key);
 
+            // Match SetupDescriptorScriptPubKeyMan's BIP44/49/84/86 account
+            // derivation so the duplicate check compares the descriptor that
+            // will actually be created, including its key origin.
+            uint32_t purpose{0};
+            switch (*output_type) {
+            case OutputType::LEGACY:
+                purpose = 44;
+                break;
+            case OutputType::P2SH_SEGWIT:
+                purpose = 49;
+                break;
+            case OutputType::BECH32:
+                purpose = 84;
+                break;
+            case OutputType::BECH32M:
+                purpose = 86;
+                break;
+            case OutputType::UNKNOWN:
+                AssertUnreachable();
+            }
+            const std::vector<uint32_t> account_path{
+                purpose | BIP32_HARDENED_FLAG,
+                1336U | BIP32_HARDENED_FLAG,
+                BIP32_HARDENED_FLAG, // account 0
+            };
+            const auto account{DeriveExtKey(*master_key, account_path)};
+            if (!account) {
+                throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Unable to derive hardened BIP32 account key");
+            }
+
+            const int64_t creation_time{GetTime()};
             std::vector<std::reference_wrapper<DescriptorScriptPubKeyMan>> spkms;
             WalletBatch batch{pwallet->GetDatabase()};
             for (bool internal : internals) {
-                WalletDescriptor w_desc = GenerateWalletDescriptor(xpub, *output_type, internal);
+                WalletDescriptor w_desc = GenerateWalletDescriptor(
+                    account->first.Neuter(), *output_type, internal, creation_time, account->second);
                 if (!pwallet->GetDescriptorScriptPubKeyMan(w_desc)) {
-                    spkms.emplace_back(pwallet->SetupDescriptorScriptPubKeyMan(batch, active_hdkey, *output_type, internal));
+                    spkms.emplace_back(pwallet->SetupDescriptorScriptPubKeyMan(
+                        batch, *master_key, *output_type, internal, creation_time));
                 }
             }
             if (spkms.empty()) {
