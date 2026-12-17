@@ -17,10 +17,10 @@ BOOST_AUTO_TEST_SUITE(falcon_tests)
 BOOST_AUTO_TEST_CASE(falcon_padded_512_round_trip)
 {
     std::vector<unsigned char> public_key;
-    std::vector<unsigned char> secret_key;
+    falcon::SecretKey secret_key;
     BOOST_REQUIRE(falcon::GenerateKeyPair(public_key, secret_key));
     BOOST_REQUIRE_EQUAL(public_key.size(), falcon::PUBLIC_KEY_SIZE);
-    BOOST_REQUIRE_EQUAL(secret_key.size(), falcon::SECRET_KEY_SIZE);
+    BOOST_REQUIRE_EQUAL(secret_key.Bytes().size(), falcon::SECRET_KEY_SIZE);
 
     const std::array<unsigned char, 23> message{
         'E','L','I','T','E',' ','F','a','l','c','o','n',' ','t','e','s','t',' ','m','s','g','!','!'
@@ -46,7 +46,7 @@ BOOST_AUTO_TEST_CASE(falcon_padded_512_round_trip)
     BOOST_CHECK(falcon::PublicKeyCommitment(public_key) != uint256{});
     BOOST_CHECK(falcon::PublicKeyCommitment(std::span<const unsigned char>{}) == uint256{});
 
-    falcon::ClearSecretKey(secret_key);
+    secret_key.Clear();
 }
 
 BOOST_AUTO_TEST_CASE(falcon_padded_512_rejects_wrong_key_sizes)
@@ -101,7 +101,7 @@ BOOST_AUTO_TEST_CASE(falcon_transaction_sighash_commits_to_consensus_fields)
 BOOST_AUTO_TEST_CASE(falcon_transaction_signature_verifies_against_transaction_digest)
 {
     std::vector<unsigned char> public_key;
-    std::vector<unsigned char> secret_key;
+    falcon::SecretKey secret_key;
     BOOST_REQUIRE(falcon::GenerateKeyPair(public_key, secret_key));
 
     CMutableTransaction mutable_tx;
@@ -124,13 +124,13 @@ BOOST_AUTO_TEST_CASE(falcon_transaction_signature_verifies_against_transaction_d
     const CTransaction mutated{changed_tx};
     BOOST_CHECK(!falcon::VerifyTransactionSignature(mutated, 0, spent_output, genesis, signature, public_key));
 
-    falcon::ClearSecretKey(secret_key);
+    secret_key.Clear();
 }
 
 BOOST_AUTO_TEST_CASE(falcon_witness_enforces_shape_commitment_and_signature)
 {
     std::vector<unsigned char> public_key;
-    std::vector<unsigned char> secret_key;
+    falcon::SecretKey secret_key;
     BOOST_REQUIRE(falcon::GenerateKeyPair(public_key, secret_key));
 
     CMutableTransaction mutable_tx;
@@ -165,7 +165,7 @@ BOOST_AUTO_TEST_CASE(falcon_witness_enforces_shape_commitment_and_signature)
     const std::vector<std::vector<unsigned char>> altered_witness{altered_signature, public_key};
     BOOST_CHECK(!falcon::VerifyWitness(tx, 0, spent_output, genesis, altered_witness, commitment));
 
-    falcon::ClearSecretKey(secret_key);
+    secret_key.Clear();
 }
 
 BOOST_AUTO_TEST_CASE(falcon_secret_key_raii_and_move_semantics)
