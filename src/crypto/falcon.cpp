@@ -14,6 +14,7 @@
 #error "ELITE requires liboqs built with Falcon-padded-512 enabled"
 #endif
 
+#include <algorithm>
 #include <memory>
 
 namespace falcon {
@@ -36,6 +37,34 @@ void Cleanse(std::vector<unsigned char>& bytes)
 
 } // namespace
 
+SecretKey::~SecretKey()
+{
+    Clear();
+}
+
+SecretKey::SecretKey(SecretKey&& other) noexcept
+    : m_bytes(other.m_bytes), m_valid(other.m_valid)
+{
+    other.Clear();
+}
+
+SecretKey& SecretKey::operator=(SecretKey&& other) noexcept
+{
+    if (this != &other) {
+        Clear();
+        m_bytes = other.m_bytes;
+        m_valid = other.m_valid;
+        other.Clear();
+    }
+    return *this;
+}
+
+void SecretKey::Clear() noexcept
+{
+    OQS_MEM_cleanse(m_bytes.data(), m_bytes.size());
+    m_valid = false;
+}
+
 void ClearSecretKey(std::vector<unsigned char>& secret_key)
 {
     Cleanse(secret_key);
@@ -54,10 +83,9 @@ uint256 PublicKeyCommitment(std::span<const unsigned char> public_key)
     return commitment;
 }
 
-bool GenerateKeyPair(std::vector<unsigned char>& public_key,
-                     std::vector<unsigned char>& secret_key)
+bool GenerateKeyPair(std::vector<unsigned char>& public_key, SecretKey& secret_key)
 {
-    Cleanse(secret_key);
+    secret_key.Clear();
     public_key.clear();
 
     auto sig = NewFalcon();
@@ -68,13 +96,39 @@ bool GenerateKeyPair(std::vector<unsigned char>& public_key,
     }
 
     public_key.resize(PUBLIC_KEY_SIZE);
-    secret_key.resize(SECRET_KEY_SIZE);
-    if (OQS_SIG_keypair(sig.get(), public_key.data(), secret_key.data()) != OQS_SUCCESS) {
-        Cleanse(secret_key);
+    if (OQS_SIG_keypair(sig.get(), public_key.data(), secret_key.m_bytes.data()) != OQS_SUCCESS) {
+        secret_key.Clear();
         public_key.clear();
         return false;
     }
+    secret_key.m_valid = true;
     return true;
+}
+
+bool GenerateKeyPair(std::vector<unsigned char>& public_key,
+                     std::vector<unsigned char>& secret_key)
+{
+    Cleanse(secret_key);
+    public_key.clear();
+
+    SecretKey owned_secret;
+    if (!GenerateKeyPair(public_key, owned_secret)) return false;
+    const auto bytes = owned_secret.Bytes();
+    secret_key.assign(bytes.begin(), bytes.end());
+    return true;
+}
+
+bool Sign(std::span<unsigned char> signature,
+          std::size_t& signature_size,
+          std::span<const unsigned char> message,
+          const SecretKey& secret_key)
+{
+    if (!secret_key.IsValid()) {
+        signature_size = 0;
+        if (signature.size() == SIGNATURE_SIZE) OQS_MEM_cleanse(signature.data(), signature.size());
+        return false;
+    }
+    return Sign(signature, signature_size, message, secret_key.Bytes());
 }
 
 bool Sign(std::span<unsigned char> signature,
