@@ -7,7 +7,9 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <algorithm>
 #include <array>
+#include <utility>
 #include <vector>
 
 BOOST_AUTO_TEST_SUITE(falcon_tests)
