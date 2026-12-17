@@ -19,11 +19,14 @@
 #include <QAbstractItemDelegate>
 #include <QApplication>
 #include <QDateTime>
+#include <QCryptographicHash>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
+#include <QLocale>
+#include <QSettings>
 #include <QVBoxLayout>
 #include <QStatusTipEvent>
 
@@ -32,6 +35,12 @@
 
 #define DECORATION_SIZE 54
 #define NUM_ITEMS 5
+
+static QString WalletBackupSettingsKey(const QString& wallet_name)
+{
+    const QByteArray digest = QCryptographicHash::hash(wallet_name.toUtf8(), QCryptographicHash::Sha256).toHex();
+    return QStringLiteral("WalletBackups/%1").arg(QString::fromLatin1(digest));
+}
 
 Q_DECLARE_METATYPE(interfaces::WalletBalances)
 
@@ -194,6 +203,41 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     connect(mining_button, &QPushButton::clicked, this, &OverviewPage::miningClicked);
     ui->topLayout->insertWidget(1, quick_actions);
 
+    // Keep wallet security information visible without implying that a backup
+    // recorded by this installation is still present or restorable.
+    auto* safety_card = new QFrame(this);
+    safety_card->setObjectName(QStringLiteral("walletSafetyCard"));
+    safety_card->setFrameShape(QFrame::StyledPanel);
+    safety_card->setStyleSheet(QStringLiteral(
+        "QFrame#walletSafetyCard { background-color: palette(base);"
+        " border: 1px solid palette(mid); border-radius: 8px; }"
+        "QFrame#walletSafetyCard QLabel { border: none; background: transparent; }"));
+
+    auto* safety_layout = new QVBoxLayout(safety_card);
+    safety_layout->setContentsMargins(14, 10, 14, 10);
+    safety_layout->setSpacing(8);
+
+    auto* safety_header = new QHBoxLayout();
+    auto* safety_title = new QLabel(tr("Wallet safety"), safety_card);
+    QFont safety_font = safety_title->font();
+    safety_font.setBold(true);
+    safety_title->setFont(safety_font);
+    safety_header->addWidget(safety_title);
+    safety_header->addStretch();
+
+    auto* backup_button = new QPushButton(tr("Back up wallet"), safety_card);
+    backup_button->setMinimumHeight(32);
+    safety_header->addWidget(backup_button);
+    safety_layout->addLayout(safety_header);
+
+    m_wallet_safety_status = new QLabel(tr("Checking wallet safety…"), safety_card);
+    m_wallet_safety_status->setWordWrap(true);
+    m_wallet_safety_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    safety_layout->addWidget(m_wallet_safety_status);
+
+    connect(backup_button, &QPushButton::clicked, this, &OverviewPage::backupWalletClicked);
+    ui->topLayout->insertWidget(2, safety_card);
+
     const QString card_style = QStringLiteral(
         "QFrame {"
         " background-color: palette(base);"
@@ -336,6 +380,53 @@ void OverviewPage::updateNetworkStatus()
     }
 }
 
+void OverviewPage::updateWalletSafetyStatus()
+{
+    if (!m_wallet_safety_status) return;
+    if (!walletModel) {
+        m_wallet_safety_status->setText(tr("Wallet safety information is unavailable."));
+        return;
+    }
+
+    QStringList status;
+    switch (walletModel->getEncryptionStatus()) {
+    case WalletModel::NoKeys:
+        status.append(tr("Keys: This wallet does not store private keys."));
+        break;
+    case WalletModel::Unencrypted:
+        status.append(tr("Encryption: Not enabled. Anyone with access to this wallet file may be able to spend its funds."));
+        break;
+    case WalletModel::Locked:
+        status.append(tr("Encryption: Enabled; the wallet is currently locked."));
+        break;
+    case WalletModel::Unlocked:
+        status.append(tr("Encryption: Enabled; the wallet is currently unlocked."));
+        break;
+    }
+
+    QSettings settings;
+    const QDateTime last_backup = settings.value(WalletBackupSettingsKey(walletModel->getWalletName())).toDateTime();
+    if (!last_backup.isValid()) {
+        status.append(tr("Backup history: No successful backup has been recorded by this installation. This does not mean that no backup exists."));
+    } else {
+        status.append(tr("Last backup recorded by this installation: %1. The backup file is not checked automatically.")
+            .arg(QLocale().toString(last_backup.toLocalTime(), QLocale::ShortFormat)));
+    }
+    m_wallet_safety_status->setText(status.join(QLatin1Char('\n')));
+}
+
+void OverviewPage::recordWalletBackup()
+{
+    if (!walletModel) return;
+
+    QSettings settings;
+    settings.setValue(WalletBackupSettingsKey(walletModel->getWalletName()), QDateTime::currentDateTimeUtc());
+    settings.sync();
+    if (settings.status() == QSettings::NoError) {
+        updateWalletSafetyStatus();
+    }
+}
+
 void OverviewPage::setWalletModel(WalletModel *model)
 {
     this->walletModel = model;
@@ -359,6 +450,8 @@ void OverviewPage::setWalletModel(WalletModel *model)
         // Keep up to date with wallet
         setBalance(model->getCachedBalance());
         connect(model, &WalletModel::balanceChanged, this, &OverviewPage::setBalance);
+        connect(model, &WalletModel::encryptionStatusChanged, this, &OverviewPage::updateWalletSafetyStatus);
+        updateWalletSafetyStatus();
 
         connect(model->getOptionsModel(), &OptionsModel::displayUnitChanged, this, &OverviewPage::updateDisplayUnit);
     }

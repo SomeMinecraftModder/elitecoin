@@ -37,6 +37,7 @@ public:
     void setClientModel(ClientModel *clientModel);
     void setWalletModel(WalletModel *walletModel);
     void showOutOfSyncWarning(bool fShow);
+    void recordWalletBackup();
 
 public Q_SLOTS: // NOLINT(readability-redundant-access-specifiers)
     void setBalance(const interfaces::WalletBalances& balances);
@@ -48,6 +49,7 @@ Q_SIGNALS:
     void sendCoinsClicked();
     void receiveCoinsClicked();
     void miningClicked();
+    void backupWalletClicked();
 
 protected:
     void changeEvent(QEvent* e) override;
@@ -58,9 +60,11 @@ private:
     WalletModel* walletModel{nullptr};
     bool m_privacy{false};
     QLabel* m_network_status{nullptr};
+    QLabel* m_wallet_safety_status{nullptr};
     int m_network_peers{0};
     int m_sync_percentage{-1};
     void updateNetworkStatus();
+    void updateWalletSafetyStatus();
 
     const PlatformStyle* m_platform_style;
 
