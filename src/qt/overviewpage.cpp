@@ -17,6 +17,7 @@
 #include <qt/walletmodel.h>
 
 #include <chainparams.h>
+#include <interfaces/node.h>
 
 #include <QAbstractItemDelegate>
 #include <QApplication>
