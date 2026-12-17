@@ -46,18 +46,20 @@ key_commitment = SHA256(
 
 The domain tag is part of the commitment definition. The public-key byte encoding must be fixed by the selected Falcon implementation profile; non-canonical encodings are rejected.
 
-## 3. Proposed script opcodes
+## 3. Script opcodes
 
-Reserve the following opcode values for the ELITE witness-v2 script extension:
+The experimental interpreter assigns the existing upgradeable NOP slots to Falcon operations only while executing witness-v2 scripts:
 
-| Opcode | Value | Proposed semantics |
+| Opcode | Value | Semantics |
 |---|---:|---|
-| OP_CHECKFALCONSIG | 0xbb | Pop public key and signature; verify the signature against the current ELITE signature hash; push true/false |
-| OP_CHECKFALCONSIGVERIFY | 0xbc | Same verification, but fail script execution if verification fails |
+| OP_CHECKFALCONSIG (NOP4) | 0xb3 | Pop public key and signature; push true/false |
+| OP_CHECKFALCONSIGVERIFY (NOP5) | 0xb4 | Same verification, but fail script execution if verification fails |
 
-These opcodes are reserved proposal values only. They MUST remain invalid or upgrade-discouraged until a consensus deployment explicitly activates the defined semantics. They must not silently change the meaning of legacy scripts.
+Outside the dedicated witness-v2 signature version these bytes retain their historical NOP behavior (including the existing discourage-upgradable-NOP policy flag). They are not assigned 0xbb/0xbc: those bytes fall in the Tapscript OP_SUCCESS range and must not be repurposed.
 
-The opcode must use a dedicated signature version and a domain-separated message digest. It must not reuse ECDSA or Taproot signature hashing implicitly.
+Falcon opcodes are accepted only when the explicit `SCRIPT_VERIFY_FALCON` verification flag is set. This flag is not enabled by default and has not been added to the chain's mandatory block-validation flags. Witness-v2 therefore remains an upgradeable witness program until a separately reviewed consensus deployment enables it.
+
+The opcode uses the dedicated Falcon transaction digest below; it does not reuse ECDSA or Taproot signature hashing.
 
 ### Signature message
 
@@ -87,22 +89,20 @@ The helper lives in `src/script/falcon_sighash.{h,cpp}` and exposes digest const
 
 ## 4. Witness and script execution
 
-For the initial key-spend form, the witness contains:
+Witness-v2 requires a 32-byte program and is disabled for P2SH-wrapped witness programs. It has two mutually exclusive spend forms:
 
+**Key path** — exactly two witness items:
 ```
-<falcon_signature>
-<falcon_public_key>
+<666-byte Falcon signature>
+<897-byte Falcon public key>
 ```
+The program is the versioned Falcon public-key commitment. The interpreter checks the commitment before running the expensive signature verification.
 
-Validation order:
-1. Enforce the version-2 witness-program and witness-item size limits.
-2. Enforce the exact supported Falcon parameter-set identifier and canonical key/signature encodings.
-3. Recompute and compare the public-key commitment.
-4. Construct the ELITE Falcon signature hash.
-5. Verify the Falcon signature.
-6. Apply the normal transaction and UTXO validity checks.
+**Script path** — the final witness item is the script; preceding items are its initial stack. The program is SHA-256 of the script. The script runs with the dedicated Falcon witness-v2 signature version, where OP_CHECKFALCONSIG and OP_CHECKFALCONSIGVERIFY use the transaction digest below. There is no script tree or control-block format in this initial experimental version.
 
-For script-path spending, the new opcodes may be used in a versioned witness-v2 script after their semantics are activated. The key-spend and script-path formats must not be conflated.
+The interpreter enforces at most 100 witness items, 2,048 bytes per item, 10,000 aggregate witness-item bytes, a 10,000-byte script limit, the existing stack limit, and at most four Falcon opcodes per script. These are preliminary hard bounds, not a substitute for the still-missing deterministic per-block Falcon verification-cost budget and benchmark-based limit.
+
+The key-path and script-path forms are deliberately distinguished by the exact key-path witness shape. Any other witness is interpreted as script-path form and must provide a final script whose hash matches the program.
 
 ## 5. Resource limits and denial-of-service protection
 
@@ -158,6 +158,6 @@ No mainnet activation height or deployment bit is proposed here. Until implement
 - What minimum CPU baseline and block-weight budget should determine the maximum number of Falcon verifications per block?
 - Should the final design include a hybrid ECDSA+Falcon spend path for gradual migration, or keep the first version strictly Falcon-only?
 
-**Implementation status:** A callable Falcon-padded-512 key-generation/sign/verify wrapper, a chain-domain-separated fixed-mode transaction-digest helper, and basic crypto/digest tests now exist. The digest helper is not wired into script execution. The script opcodes, witness-v2 consensus integration, dedicated address/destination type, wallet key storage and transaction signing are still NOT implemented by this branch. A strict two-item witness verifier now exists as an isolated helper, but is not consensus-active. This is not yet a complete payment feature.
+**Implementation status:** The branch now contains the optional Falcon-padded-512 wrapper, chain-domain-separated transaction digest, witness-v2 key-path and script-path interpreter integration, OP_CHECKFALCONSIG/OP_CHECKFALCONSIGVERIFY, bounded witness parsing, a per-script opcode cap, and unit tests for both witness spend paths. The explicit SCRIPT_VERIFY_FALCON flag is not enabled by default or in mandatory block-validation flags. A deterministic per-block verification-cost budget, activation parameters, dedicated address/destination type, wallet key storage, RPC/descriptor/PSBT support, and wallet transaction signing remain unimplemented. This is not yet a complete payment feature.
 
 **Security note:** This code is experimental and unaudited. Do not use it to secure real funds or activate it on mainnet.
