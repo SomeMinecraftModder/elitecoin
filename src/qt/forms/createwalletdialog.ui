@@ -183,6 +183,16 @@
     </spacer>
    </item>
    <item>
+    <widget class="QPushButton" name="restore_mnemonic_button">
+     <property name="text">
+      <string>Restore from recovery phrase…</string>
+     </property>
+     <property name="toolTip">
+      <string>Restore a wallet using its BIP39 recovery words.</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QDialogButtonBox" name="buttonBox">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>
