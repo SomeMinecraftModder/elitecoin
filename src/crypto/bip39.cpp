@@ -107,7 +107,7 @@ std::optional<SecureBytes> MnemonicToEntropy(std::string_view mnemonic)
     }
 
     CSHA256().Write(entropy.data(), entropy.size()).Finalize(hash.data());
-    bit_pos = entropy_bits;
+    bit_pos = 0;
     for (const auto word : words) {
         const auto index{WordIndex(word)};
         for (int bit = WORD_BITS - 1; bit >= 0; --bit, ++bit_pos) {
