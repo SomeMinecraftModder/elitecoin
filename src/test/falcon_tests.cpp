@@ -166,4 +166,34 @@ BOOST_AUTO_TEST_CASE(falcon_witness_enforces_shape_commitment_and_signature)
     falcon::ClearSecretKey(secret_key);
 }
 
+BOOST_AUTO_TEST_CASE(falcon_secret_key_raii_and_move_semantics)
+{
+    std::vector<unsigned char> public_key;
+    falcon::SecretKey secret_key;
+    BOOST_REQUIRE(falcon::GenerateKeyPair(public_key, secret_key));
+    BOOST_REQUIRE(secret_key.IsValid());
+    BOOST_REQUIRE_EQUAL(secret_key.Bytes().size(), falcon::SECRET_KEY_SIZE);
+
+    falcon::SecretKey moved_secret{std::move(secret_key)};
+    BOOST_CHECK(!secret_key.IsValid());
+    BOOST_REQUIRE(moved_secret.IsValid());
+
+    const std::array<unsigned char, 5> message{1, 3, 3, 7, 9};
+    std::array<unsigned char, falcon::SIGNATURE_SIZE> signature{};
+    std::size_t signature_size{0};
+    BOOST_CHECK(falcon::Sign(signature, signature_size, message, moved_secret));
+    BOOST_CHECK_EQUAL(signature_size, falcon::SIGNATURE_SIZE);
+    BOOST_CHECK(falcon::Verify(signature, message, public_key));
+
+    falcon::SecretKey empty_secret;
+    signature.fill(0xff);
+    signature_size = 99;
+    BOOST_CHECK(!falcon::Sign(signature, signature_size, message, empty_secret));
+    BOOST_CHECK_EQUAL(signature_size, 0);
+    BOOST_CHECK(std::all_of(signature.begin(), signature.end(), [](unsigned char byte) { return byte == 0; }));
+
+    moved_secret.Clear();
+    BOOST_CHECK(!moved_secret.IsValid());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
