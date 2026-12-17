@@ -6,8 +6,9 @@
 #define BITCOIN_CRYPTO_FALCON_H
 
 #include <cstddef>
-#include <uint256.h>
+#include <array>
 #include <span>
+#include <uint256.h>
 #include <vector>
 
 namespace falcon {
@@ -22,7 +23,47 @@ inline constexpr unsigned int PUBLIC_KEY_SIZE{897};
 inline constexpr unsigned int SECRET_KEY_SIZE{1281};
 inline constexpr unsigned int SIGNATURE_SIZE{666};
 
-/** Generate a keypair using liboqs' system CSPRNG. Existing output buffers are cleared. */
+/**
+ * Owns Falcon private key material and wipes it on destruction.
+ *
+ * The type is intentionally non-copyable to avoid accidental secret-key
+ * duplication. Move operations wipe the source object.
+ */
+class SecretKey
+{
+private:
+    std::array<unsigned char, SECRET_KEY_SIZE> m_bytes{};
+    bool m_valid{false};
+
+public:
+    SecretKey() = default;
+    ~SecretKey();
+
+    SecretKey(const SecretKey&) = delete;
+    SecretKey& operator=(const SecretKey&) = delete;
+
+    SecretKey(SecretKey&& other) noexcept;
+    SecretKey& operator=(SecretKey&& other) noexcept;
+
+    [[nodiscard]] bool IsValid() const noexcept { return m_valid; }
+    [[nodiscard]] std::span<const unsigned char> Bytes() const noexcept
+    {
+        return m_valid ? std::span<const unsigned char>{m_bytes} : std::span<const unsigned char>{};
+    }
+
+    /** Explicitly wipe this key before its owner goes out of scope. */
+    void Clear() noexcept;
+
+    friend bool GenerateKeyPair(std::vector<unsigned char>& public_key, SecretKey& secret_key);
+};
+
+/** Generate a keypair using liboqs' system CSPRNG and RAII secret-key storage. */
+[[nodiscard]] bool GenerateKeyPair(std::vector<unsigned char>& public_key, SecretKey& secret_key);
+
+/**
+ * Compatibility API for callers that manage their own buffers.
+ * Prefer SecretKey: it guarantees wiping on every exit path.
+ */
 [[nodiscard]] bool GenerateKeyPair(std::vector<unsigned char>& public_key,
                                    std::vector<unsigned char>& secret_key);
 
@@ -32,7 +73,13 @@ void ClearSecretKey(std::vector<unsigned char>& secret_key);
 /** Return the versioned SHA-256 commitment to a canonical Falcon-padded-512 public key. */
 [[nodiscard]] uint256 PublicKeyCommitment(std::span<const unsigned char> public_key);
 
-/** Sign an arbitrary message. The caller must provide a 666-byte output buffer. */
+/** Sign an arbitrary message with an RAII-owned secret key. */
+[[nodiscard]] bool Sign(std::span<unsigned char> signature,
+                        std::size_t& signature_size,
+                        std::span<const unsigned char> message,
+                        const SecretKey& secret_key);
+
+/** Compatibility API for callers that manage their own secret-key buffers. */
 [[nodiscard]] bool Sign(std::span<unsigned char> signature,
                         std::size_t& signature_size,
                         std::span<const unsigned char> message,
