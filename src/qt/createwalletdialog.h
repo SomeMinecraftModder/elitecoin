@@ -37,6 +37,9 @@ public:
     bool isMakeBlankWalletChecked() const;
     bool isExternalSignerChecked() const;
 
+Q_SIGNALS:
+    void restoreMnemonicRequested();
+
 private:
     Ui::CreateWalletDialog *ui;
     bool m_has_signers = false;
