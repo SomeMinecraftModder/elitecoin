@@ -4,6 +4,9 @@
 
 #include <wallet/wallet.h>
 
+#include <crypto/bip39.h>
+#include <interfaces/wallet.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -27,12 +30,15 @@
 #include <policy/policy.h>
 #include <rpc/server.h>
 #include <script/descriptor.h>
+#include <script/signingprovider.h>
 #include <script/solver.h>
 #include <test/util/common.h>
 #include <test/util/logging.h>
 #include <test/util/random.h>
 #include <test/util/setup_common.h>
 #include <test/util/time.h>
+#include <support/allocators/secure.h>
+#include <util/bip32.h>
 #include <util/check.h>
 #include <util/strencodings.h>
 #include <util/translation.h>
@@ -84,15 +90,94 @@ static bool BroadcastTestSimpleSpend(interfaces::Chain& chain, ChainstateManager
     return chain.broadcastTransaction(tx_ref, DEFAULT_TRANSACTION_MAXFEE, tx_feerate_limit, node::TxBroadcast::MEMPOOL_NO_BROADCAST, error);
 }
 
-BOOST_AUTO_TEST_CASE(elitecoin_bip84_descriptor_uses_coin_type_1336)
+BOOST_AUTO_TEST_CASE(elitecoin_descriptors_use_account_xpubs)
 {
     CExtKey master_key;
     master_key.SetSeed(std::array<std::byte, 32>{});
 
-    const auto descriptor{GenerateWalletDescriptor(master_key.Neuter(), OutputType::BECH32, /*internal=*/false, /*creation_time=*/1)};
-    BOOST_REQUIRE(descriptor.descriptor);
-    const std::string descriptor_string{descriptor.descriptor->ToString()};
-    BOOST_CHECK(descriptor_string.find("/84h/1336h/0h/0/*") != std::string::npos);
+    const std::array<std::pair<OutputType, uint32_t>, 4> output_types{{
+        {OutputType::LEGACY, 44},
+        {OutputType::P2SH_SEGWIT, 49},
+        {OutputType::BECH32, 84},
+        {OutputType::BECH32M, 86},
+    }};
+
+    for (const auto& [output_type, purpose] : output_types) {
+        const std::vector<uint32_t> account_path{
+            purpose | BIP32_HARDENED_FLAG,
+            1336U | BIP32_HARDENED_FLAG,
+            BIP32_HARDENED_FLAG,
+        };
+        const auto account{DeriveExtKey(master_key, account_path)};
+        BOOST_REQUIRE(account);
+
+        for (const bool internal : {false, true}) {
+            const auto descriptor{GenerateWalletDescriptor(account->first.Neuter(), output_type, internal, /*creation_time=*/1, account->second)};
+            BOOST_REQUIRE(descriptor.descriptor);
+            const std::string descriptor_string{descriptor.descriptor->ToString()};
+            const std::string origin{"[" + HexStr(account->second.fingerprint) + "/" +
+                std::to_string(purpose) + "h/1336h/0h]"};
+            const std::string account_xpub{EncodeExtPubKey(account->first.Neuter())};
+            const std::string branch{internal ? "/1/*" : "/0/*"};
+
+            BOOST_CHECK(descriptor_string.find(origin + account_xpub + branch) != std::string::npos);
+            BOOST_CHECK(descriptor.descriptor->IsRange());
+
+            // Exported account xpub descriptors must expand without private keys.
+            std::vector<CScript> scripts;
+            FlatSigningProvider output;
+            DescriptorCache cache;
+            BOOST_CHECK(descriptor.descriptor->Expand(0, DUMMY_SIGNING_PROVIDER, scripts, output, &cache));
+            BOOST_REQUIRE_EQUAL(scripts.size(), 1U);
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(bip39_wallet_initialization_recreates_addresses)
+{
+    m_args.ForceSetArg("-keypool", "1");
+    WalletContext context;
+    context.args = &m_args;
+    context.chain = m_node.chain.get();
+
+    const uint64_t create_flags{WALLET_FLAG_DESCRIPTORS | WALLET_FLAG_BLANK_WALLET};
+    auto original{TestCreateWallet(std::make_unique<MockableSQLiteDatabase>(), context, create_flags)};
+    auto restored{TestCreateWallet(std::make_unique<MockableSQLiteDatabase>(), context, create_flags)};
+    BOOST_REQUIRE(original);
+    BOOST_REQUIRE(restored);
+
+    const std::string mnemonic{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"};
+    const auto seed{bip39::MnemonicToSeed(mnemonic, "TREZOR")};
+    BOOST_REQUIRE(seed);
+    const std::span<const unsigned char> seed_span{seed->data(), seed->size()};
+
+    auto original_interface{interfaces::MakeWallet(context, original)};
+    auto restored_interface{interfaces::MakeWallet(context, restored)};
+    BOOST_REQUIRE(original_interface);
+    BOOST_REQUIRE(restored_interface);
+
+    BOOST_REQUIRE(original_interface->initializeHDSeed(seed_span));
+
+    SecureString wallet_passphrase{"test wallet passphrase"};
+    BOOST_REQUIRE(restored->EncryptWallet(wallet_passphrase));
+    BOOST_CHECK(restored->IsLocked());
+    BOOST_REQUIRE(restored->Unlock(wallet_passphrase));
+    BOOST_REQUIRE(restored_interface->initializeHDSeed(seed_span));
+    BOOST_CHECK(restored->Lock());
+    BOOST_CHECK(restored->IsLocked());
+
+    const auto original_address{original_interface->getNewDestination(OutputType::BECH32, "")};
+    const auto restored_address{restored_interface->getNewDestination(OutputType::BECH32, "")};
+    BOOST_REQUIRE(original_address);
+    BOOST_REQUIRE(restored_address);
+    BOOST_CHECK_EQUAL(EncodeDestination(*original_address), EncodeDestination(*restored_address));
+    BOOST_CHECK(!original->IsWalletFlagSet(WALLET_FLAG_BLANK_WALLET));
+    BOOST_CHECK(!restored->IsWalletFlagSet(WALLET_FLAG_BLANK_WALLET));
+
+    original_interface.reset();
+    restored_interface.reset();
+    TestUnloadWallet(std::move(original));
+    TestUnloadWallet(std::move(restored));
 }
 
 BOOST_AUTO_TEST_CASE(reject_invalid_descriptor_ranges)

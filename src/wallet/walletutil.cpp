@@ -8,7 +8,9 @@
 #include <common/args.h>
 #include <common/settings.h>
 #include <key_io.h>
+#include <util/bip32.h>
 #include <util/check.h>
+#include <util/strencodings.h>
 #include <univalue.h>
 #include <util/log.h>
 
@@ -122,52 +124,46 @@ void UpdateWalletSetting(interfaces::Chain& chain,
     }
 }
 
-WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const OutputType& addr_type, bool internal, int64_t creation_time)
+WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& account_key, const OutputType& addr_type, bool internal, int64_t creation_time, const KeyOriginInfo& key_origin)
 {
-
-    std::string xpub = EncodeExtPubKey(master_key);
-
-    // Build descriptor string
-    std::string desc_prefix;
-    std::string desc_suffix = "/*)";
-    switch (addr_type) {
-    case OutputType::LEGACY: {
-        desc_prefix = "pkh(" + xpub + "/44h";
-        break;
+    // Descriptor keys are account-level xpubs. All hardened derivation is
+    // performed using the private master key before this function is called.
+    // The descriptor itself only needs the non-hardened external/internal branch.
+    std::string descriptor_key{"[" + HexStr(key_origin.fingerprint)};
+    for (const uint32_t child : key_origin.path) {
+        descriptor_key += "/" + std::to_string(child & ~BIP32_HARDENED_FLAG);
+        if (child & BIP32_HARDENED_FLAG) descriptor_key += "h";
     }
-    case OutputType::P2SH_SEGWIT: {
-        desc_prefix = "sh(wpkh(" + xpub + "/49h";
+    descriptor_key += "]" + EncodeExtPubKey(account_key);
+
+    std::string desc_prefix;
+    std::string desc_suffix{"/*)"};
+    switch (addr_type) {
+    case OutputType::LEGACY:
+        desc_prefix = "pkh(" + descriptor_key;
+        break;
+    case OutputType::P2SH_SEGWIT:
+        desc_prefix = "sh(wpkh(" + descriptor_key;
         desc_suffix += ')';
         break;
-    }
-    case OutputType::BECH32: {
-        desc_prefix = "wpkh(" + xpub + "/84h";
+    case OutputType::BECH32:
+        desc_prefix = "wpkh(" + descriptor_key;
         break;
-    }
-    case OutputType::BECH32M: {
-        desc_prefix = "tr(" + xpub + "/86h";
+    case OutputType::BECH32M:
+        desc_prefix = "tr(" + descriptor_key;
         break;
-    }
-    case OutputType::UNKNOWN: {
-        // We should never have a DescriptorScriptPubKeyMan for an UNKNOWN OutputType,
-        // so if we get to this point something is wrong
+    case OutputType::UNKNOWN:
         AssertUnreachable();
-    }
     } // no default case, so the compiler can warn about missing cases
     assert(!desc_prefix.empty());
 
-    // Elitecoin uses its selected (provisional) SLIP-0044 coin type 1336
-    // for all networks. Keeping the same coin type across mainnet and test
-    // networks makes BIP39 recovery portable between network environments.
-    desc_prefix += "/1336h";
+    const std::string branch = internal ? "/1" : "/0";
+    const std::string desc_str = desc_prefix + branch + desc_suffix;
 
-    std::string internal_path = internal ? "/1" : "/0";
-    std::string desc_str = desc_prefix + "/0h" + internal_path + desc_suffix;
-
-    // Make the descriptor
     FlatSigningProvider keys;
     std::string error;
     std::vector<std::unique_ptr<Descriptor>> desc = Parse(desc_str, keys, error, false);
+    Assert(desc.size() == 1);
     WalletDescriptor w_desc(std::move(desc.at(0)), creation_time, 0, 0, 0);
     return w_desc;
 }

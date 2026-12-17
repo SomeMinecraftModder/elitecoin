@@ -5,6 +5,8 @@
 #include <chain.h>
 #include <interfaces/chain.h>
 #include <logging.h>
+
+#include <limits>
 #include <primitives/block.h>
 #include <sync.h>
 #include <util/check.h>
@@ -26,12 +28,16 @@ int64_t ChainScanner::ScanFromTime(int64_t startTime, const WalletRescanReserver
     m_wallet.WalletLogPrintf("%s: Rescanning last %i blocks", __func__, start ? WITH_LOCK(m_wallet.cs_wallet, return m_wallet.GetLastBlockHeight()) - start_height + 1 : 0);
 
     if (start) {
-        // TODO: this should take into account failure by ScanResult::USER_ABORT
         ScanResult result = Scan(start_block, start_height, /*max_height=*/{}, reserver, /*save_progress=*/false);
         if (result.status == ScanResult::FAILURE) {
             int64_t time_max;
             CHECK_NONFATAL(m_wallet.chain().findBlock(result.last_failed_block, FoundBlock().maxTime(time_max)));
             return time_max + TIMESTAMP_WINDOW + 1;
+        }
+        if (result.status == ScanResult::USER_ABORT) {
+            // Callers use a timestamp greater than startTime to detect an
+            // incomplete scan. Do not silently report an aborted recovery as complete.
+            return startTime == std::numeric_limits<int64_t>::max() ? startTime : startTime + 1;
         }
     }
     return startTime;

@@ -58,6 +58,11 @@ BOOST_AUTO_TEST_CASE(bip39_rejects_invalid_mnemonics)
     BOOST_CHECK(!bip39::MnemonicToEntropy("abandon abandon abandon"));
     BOOST_CHECK(!bip39::MnemonicToEntropy("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon"));
     BOOST_CHECK(!bip39::MnemonicToEntropy("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon invalidword"));
+
+    // All words are valid English words, but the final word has invalid checksum bits.
+    const std::string bad_checksum{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon above"};
+    BOOST_CHECK(!bip39::MnemonicToEntropy(bad_checksum));
+    BOOST_CHECK(!bip39::MnemonicToSeed(bad_checksum, "TREZOR"));
 }
 
 BOOST_AUTO_TEST_CASE(bip39_seed_vector)
@@ -66,6 +71,17 @@ BOOST_AUTO_TEST_CASE(bip39_seed_vector)
     const auto seed{bip39::MnemonicToSeed(mnemonic, "TREZOR")};
     BOOST_REQUIRE(seed);
     BOOST_CHECK_EQUAL(HexStr(*seed), "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04");
+}
+
+BOOST_AUTO_TEST_CASE(bip39_unicode_passphrase_seed_vector)
+{
+    const std::string mnemonic{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"};
+    // U+00E9 decomposes to U+0065 U+0301 under NFKD. The low-level API expects
+    // the normalized UTF-8 bytes that the Qt recovery boundary supplies.
+    const std::string normalized_passphrase{"e\xCC\x81"};
+    const auto seed{bip39::MnemonicToSeed(mnemonic, normalized_passphrase)};
+    BOOST_REQUIRE(seed);
+    BOOST_CHECK_EQUAL(HexStr(*seed), "f37f8652bf7004d4bd4ba7702e70e647f54965758656423dde58d64fa725c1e8be1b0416864e10f714c0730e46f9676079b4fd4f72fcf0c09a120ae65589c091");
 }
 
 BOOST_AUTO_TEST_SUITE_END()
