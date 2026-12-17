@@ -2086,12 +2086,16 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
         if (stack.empty()) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WITNESS_EMPTY);
         if (stack.size() > 100) return set_error(serror, SCRIPT_ERR_STACK_SIZE);
         size_t witness_bytes{0};
-        for (const auto& item : stack) {
-            if (item.size() > falcon::WITNESS_MAX_ITEM_BYTES ||
-                item.size() > falcon::WITNESS_MAX_TOTAL_BYTES - witness_bytes) {
+        for (size_t i = 0; i < stack.size(); ++i) {
+            // The final item is either the 897-byte key (key path) or the
+            // committed script (script path). Initial stack elements remain
+            // limited to the Falcon-specific 2,048-byte bound.
+            const size_t max_item_size = i + 1 == stack.size() ? MAX_SCRIPT_SIZE : falcon::WITNESS_MAX_ITEM_BYTES;
+            if (stack[i].size() > max_item_size ||
+                stack[i].size() > falcon::WITNESS_MAX_TOTAL_BYTES - witness_bytes) {
                 return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
             }
-            witness_bytes += item.size();
+            witness_bytes += stack[i].size();
         }
 
         // Key path: <666-byte signature> <897-byte public key>.
