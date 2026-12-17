@@ -2256,9 +2256,9 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     return set_success(serror);
 }
 
-size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness)
+size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness, bool falcon_enabled)
 {
-    if (witversion == 2 && witprogram.size() == 32) {
+    if (falcon_enabled && witversion == 2 && witprogram.size() == 32) {
         if (witness.size() == falcon::WITNESS_ITEM_COUNT &&
             witness[0].size() == falcon::SIGNATURE_SIZE &&
             witness[1].size() == falcon::PUBLIC_KEY_SIZE) {
@@ -2302,7 +2302,7 @@ size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey,
     int witnessversion;
     std::vector<unsigned char> witnessprogram;
     if (scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram)) {
-        return WitnessSigOps(witnessversion, witnessprogram, witness);
+        return WitnessSigOps(witnessversion, witnessprogram, witness, flags & SCRIPT_VERIFY_FALCON);
     }
 
     if (scriptPubKey.IsPayToScriptHash() && scriptSig.IsPushOnly()) {
