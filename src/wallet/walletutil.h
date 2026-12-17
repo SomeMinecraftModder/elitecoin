@@ -7,6 +7,7 @@
 
 #include <interfaces/chain.h>
 #include <script/descriptor.h>
+#include <script/keyorigin.h>
 #include <util/fs.h>
 
 #include <cstdint>
