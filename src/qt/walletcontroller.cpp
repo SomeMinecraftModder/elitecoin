@@ -292,7 +292,7 @@ void CreateWalletActivity::restoreMnemonic()
 
     // BIP39 requires NFKD normalization. simplified() also canonicalizes
     // whitespace pasted from line-wrapped paper backups into single spaces.
-    const QString normalized_mnemonic = entered.simplified().normalized(QString::NormalizationForm_KD);
+    const QString normalized_mnemonic = entered.normalized(QString::NormalizationForm_KD).simplified();
     const QByteArray mnemonic_bytes = normalized_mnemonic.toUtf8();
 
     const QString entered_passphrase = QInputDialog::getText(
@@ -309,6 +309,10 @@ void CreateWalletActivity::restoreMnemonic()
     const auto seed = bip39::MnemonicToSeed(
         std::string_view{mnemonic_bytes.constData(), static_cast<size_t>(mnemonic_bytes.size())},
         std::string_view{passphrase_bytes.constData(), static_cast<size_t>(passphrase_bytes.size())});
+    memory_cleanse(mnemonic_bytes.data(), mnemonic_bytes.size());
+    memory_cleanse(passphrase_bytes.data(), passphrase_bytes.size());
+    entered.fill(QChar(0));
+    entered_passphrase.fill(QChar(0));
     if (!seed) {
         QMessageBox::critical(m_parent_widget, tr("Invalid recovery phrase"),
                               tr("The words are not a valid English BIP39 mnemonic or the checksum is incorrect."));
@@ -406,6 +410,7 @@ void CreateWalletActivity::createWallet()
 }
 void CreateWalletActivity::finish()
 {
+    m_bip39_seed.clear();
     if (!m_error_message.empty()) {
         QMessageBox::critical(m_parent_widget, tr("Create wallet failed"), QString::fromStdString(m_error_message.translated));
     } else if (!m_warning_message.empty()) {
