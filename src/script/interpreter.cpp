@@ -2149,6 +2149,13 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
 
     set_error(serror, SCRIPT_ERR_UNKNOWN_ERROR);
 
+    // Falcon witness validation depends on the normal witness and P2SH
+    // malleability checks. Refuse inconsistent caller-supplied flag sets.
+    if ((flags & SCRIPT_VERIFY_FALCON) &&
+        (!(flags & SCRIPT_VERIFY_WITNESS) || !(flags & SCRIPT_VERIFY_P2SH))) {
+        return set_error(serror, SCRIPT_ERR_WITNESS_UNEXPECTED);
+    }
+
     if ((flags & SCRIPT_VERIFY_SIGPUSHONLY) != 0 && !scriptSig.IsPushOnly()) {
         return set_error(serror, SCRIPT_ERR_SIG_PUSHONLY);
     }
