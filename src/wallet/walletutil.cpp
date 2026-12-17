@@ -122,9 +122,8 @@ void UpdateWalletSetting(interfaces::Chain& chain,
     }
 }
 
-WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const OutputType& addr_type, bool internal)
+WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const OutputType& addr_type, bool internal, int64_t creation_time)
 {
-    int64_t creation_time = GetTime();
 
     std::string xpub = EncodeExtPubKey(master_key);
 
