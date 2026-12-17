@@ -9,6 +9,7 @@
 #include <script/descriptor.h>
 #include <util/fs.h>
 
+#include <cstdint>
 #include <vector>
 
 namespace wallet {
