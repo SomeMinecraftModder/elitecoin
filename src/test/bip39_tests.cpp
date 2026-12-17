@@ -22,7 +22,7 @@ BOOST_AUTO_TEST_CASE(bip39_entropy_mnemonic_roundtrip)
     BOOST_CHECK_EQUAL(*mnemonic, "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about");
     const auto decoded{bip39::MnemonicToEntropy(*mnemonic)};
     BOOST_REQUIRE(decoded);
-    BOOST_CHECK_EQUAL(HexStr(*decoded), "00000000000000000000000000000000");
+    BOOST_CHECK(*decoded == ParseHex("00000000000000000000000000000000"));
 
     const std::array<unsigned char, 32> max_entropy = [] {
         std::array<unsigned char, 32> value{};
@@ -33,7 +33,7 @@ BOOST_AUTO_TEST_CASE(bip39_entropy_mnemonic_roundtrip)
     BOOST_REQUIRE(long_mnemonic);
     const auto long_decoded{bip39::MnemonicToEntropy(*long_mnemonic)};
     BOOST_REQUIRE(long_decoded);
-    BOOST_CHECK_EQUAL(HexStr(*long_decoded), HexStr(max_entropy));
+    BOOST_CHECK(std::equal(long_decoded->begin(), long_decoded->end(), max_entropy.begin(), max_entropy.end()));
 }
 
 BOOST_AUTO_TEST_CASE(bip39_supports_all_entropy_sizes)
@@ -49,7 +49,7 @@ BOOST_AUTO_TEST_CASE(bip39_supports_all_entropy_sizes)
 
         const auto decoded{bip39::MnemonicToEntropy(*mnemonic)};
         BOOST_REQUIRE(decoded);
-        BOOST_CHECK_EQUAL(HexStr(*decoded), HexStr(entropy));
+        BOOST_CHECK(*decoded == entropy);
     }
 }
 
@@ -78,7 +78,7 @@ BOOST_AUTO_TEST_CASE(bip39_seed_vector)
     const std::string mnemonic{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"};
     const auto seed{bip39::MnemonicToSeed(mnemonic, "TREZOR")};
     BOOST_REQUIRE(seed);
-    BOOST_CHECK_EQUAL(HexStr(*seed), "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04");
+    BOOST_CHECK(*seed == ParseHex("c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04"));
 }
 
 BOOST_AUTO_TEST_CASE(bip39_unicode_passphrase_seed_vector)
@@ -89,7 +89,7 @@ BOOST_AUTO_TEST_CASE(bip39_unicode_passphrase_seed_vector)
     const std::string normalized_passphrase{"e\xCC\x81"};
     const auto seed{bip39::MnemonicToSeed(mnemonic, normalized_passphrase)};
     BOOST_REQUIRE(seed);
-    BOOST_CHECK_EQUAL(HexStr(*seed), "f37f8652bf7004d4bd4ba7702e70e647f54965758656423dde58d64fa725c1e8be1b0416864e10f714c0730e46f9676079b4fd4f72fcf0c09a120ae65589c091");
+    BOOST_CHECK(*seed == ParseHex("f37f8652bf7004d4bd4ba7702e70e647f54965758656423dde58d64fa725c1e8be1b0416864e10f714c0730e46f9676079b4fd4f72fcf0c09a120ae65589c091"));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
