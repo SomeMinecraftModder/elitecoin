@@ -16,6 +16,7 @@
 class ClientModel;
 class WalletModel;
 class QLabel;
+class QComboBox;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
@@ -54,6 +55,7 @@ private:
     QLabel* m_session_duration{nullptr};
     QLabel* m_local_hashrate{nullptr};
     QSpinBox* m_threads{nullptr};
+    QComboBox* m_preset{nullptr};
     QLineEdit* m_address{nullptr};
     QPushButton* m_generate_address_button{nullptr};
     QPushButton* m_start_button{nullptr};
