@@ -91,7 +91,6 @@ std::optional<SecureBytes> MnemonicToEntropy(std::string_view mnemonic)
 
     const size_t total_bits{words.size() * WORD_BITS};
     const size_t entropy_bits{total_bits * 32 / 33};
-    const size_t checksum_bits{total_bits - entropy_bits};
     SecureBytes entropy(entropy_bits / 8, 0);
     std::array<unsigned char, CSHA256::OUTPUT_SIZE> hash{};
 
@@ -103,12 +102,6 @@ std::optional<SecureBytes> MnemonicToEntropy(std::string_view mnemonic)
             const unsigned char value{static_cast<unsigned char>((*index >> bit) & 1)};
             if (bit_pos < entropy_bits) {
                 entropy[bit_pos / 8] |= value << (7 - (bit_pos % 8));
-            } else {
-                const size_t checksum_pos{bit_pos - entropy_bits};
-                if (value != ((hash[checksum_pos / 8] >> (7 - (checksum_pos % 8))) & 1)) {
-                    // Hash is calculated below once the entropy bytes have been reconstructed.
-                    // Defer checksum comparison until then.
-                }
             }
         }
     }
