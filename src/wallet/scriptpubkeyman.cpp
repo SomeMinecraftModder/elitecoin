@@ -860,6 +860,10 @@ std::unique_ptr<DescriptorScriptPubKeyMan> DescriptorScriptPubKeyMan::LoadFromSt
 
 std::unique_ptr<DescriptorScriptPubKeyMan> DescriptorScriptPubKeyMan::GenerateNewSingleSig(WalletStorage& storage, WalletBatch& batch, int64_t keypool_size, const CExtKey& master_key, OutputType addr_type, bool internal, int64_t creation_time)
 {
+    if (!master_key.key.IsValid()) {
+        throw std::runtime_error(std::string(__func__) + ": invalid BIP32 master private key");
+    }
+
     uint32_t purpose{0};
     switch (addr_type) {
     case OutputType::LEGACY:

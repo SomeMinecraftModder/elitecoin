@@ -238,6 +238,7 @@ bool CreateWalletActivity::prepareMnemonic()
     m_use_bip39 = !m_create_wallet_dialog->isDisablePrivateKeysChecked() &&
                   !m_create_wallet_dialog->isMakeBlankWalletChecked() &&
                   !m_create_wallet_dialog->isExternalSignerChecked();
+    m_rescan_bip39 = false;
     if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
     m_bip39_seed.clear();
     if (!m_use_bip39) return true;
@@ -345,6 +346,7 @@ void CreateWalletActivity::restoreMnemonic()
 
     m_bip39_seed = *seed;
     m_use_bip39 = true;
+    m_rescan_bip39 = true;
     if (m_create_wallet_dialog->isEncryptWalletChecked()) {
         askPassphrase();
     } else {
@@ -394,8 +396,9 @@ void CreateWalletActivity::createWallet()
     }
 
     const bool use_bip39 = m_use_bip39;
+    const bool rescan_bip39 = m_rescan_bip39;
     const auto recovery_seed = m_bip39_seed;
-    QTimer::singleShot(500ms, worker(), [this, name, flags, use_bip39, recovery_seed] {
+    QTimer::singleShot(500ms, worker(), [this, name, flags, use_bip39, rescan_bip39, recovery_seed] {
         // Create the wallet encrypted from the outset when requested. Unlock it
         // only for deterministic descriptor initialization, then lock it again.
         auto wallet{node().walletLoader().createWallet(name, m_passphrase, flags, m_warning_message)};
@@ -409,7 +412,7 @@ void CreateWalletActivity::createWallet()
                 }
 
                 if (m_error_message.empty()) {
-                    auto initialized = (*wallet)->initializeHDSeed(recovery_seed);
+                    auto initialized = (*wallet)->initializeHDSeed(recovery_seed, rescan_bip39);
                     if (!initialized) m_error_message = initialized.error().message;
                 }
 

@@ -14,6 +14,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -156,13 +157,13 @@ BOOST_AUTO_TEST_CASE(bip39_wallet_initialization_recreates_addresses)
     BOOST_REQUIRE(original_interface);
     BOOST_REQUIRE(restored_interface);
 
-    BOOST_REQUIRE(original_interface->initializeHDSeed(seed_span));
+    BOOST_REQUIRE(original_interface->initializeHDSeed(seed_span, /*rescan=*/false));
 
     SecureString wallet_passphrase{"test wallet passphrase"};
     BOOST_REQUIRE(restored->EncryptWallet(wallet_passphrase));
     BOOST_CHECK(restored->IsLocked());
     BOOST_REQUIRE(restored->Unlock(wallet_passphrase));
-    BOOST_REQUIRE(restored_interface->initializeHDSeed(seed_span));
+    BOOST_REQUIRE(restored_interface->initializeHDSeed(seed_span, /*rescan=*/true));
     BOOST_CHECK(restored->Lock());
     BOOST_CHECK(restored->IsLocked());
 

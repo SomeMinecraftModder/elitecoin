@@ -137,6 +137,7 @@ private:
     SecureString m_passphrase;
     bip39::SecureBytes m_bip39_seed;
     bool m_use_bip39{false};
+    bool m_rescan_bip39{false};
     CreateWalletDialog* m_create_wallet_dialog{nullptr};
     AskPassphraseDialog* m_passphrase_dialog{nullptr};
 };

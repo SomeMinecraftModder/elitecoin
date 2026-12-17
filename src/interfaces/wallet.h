@@ -109,7 +109,7 @@ public:
     virtual util::Expected<CExtPubKey, wallet::WalletError> addHDKey(const std::optional<CExtKey>& key) = 0;
 
     //! Initialize an empty descriptor wallet from a BIP39-derived BIP32 seed and rescan from genesis.
-    virtual util::Expected<void, wallet::WalletError> initializeHDSeed(std::span<const unsigned char> seed) = 0;
+    virtual util::Expected<void, wallet::WalletError> initializeHDSeed(std::span<const unsigned char> seed, bool rescan) = 0;
 
     //! Sign message
     virtual SigningResult signMessage(const std::string& message, const PKHash& pkhash, std::string& str_sig) = 0;

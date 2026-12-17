@@ -180,7 +180,7 @@ public:
         return m_wallet->AddHDKey(key);
     }
 
-    util::Expected<void, wallet::WalletError> initializeHDSeed(std::span<const unsigned char> seed) override
+    util::Expected<void, wallet::WalletError> initializeHDSeed(std::span<const unsigned char> seed, bool rescan) override
     {
         if (seed.size() != 64) {
             return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("BIP39 seed must be exactly 64 bytes.")}};
@@ -188,6 +188,9 @@ public:
 
         CExtKey master_key;
         master_key.SetSeed(std::as_bytes(seed));
+        if (!master_key.key.IsValid()) {
+            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("The recovery seed did not produce a valid BIP32 master key.")}};
+        }
 
         {
             LOCK(m_wallet->cs_wallet);
@@ -209,7 +212,7 @@ public:
                 return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Unable to begin wallet database transaction.")}};
             }
             try {
-                m_wallet->SetupDescriptorScriptPubKeyMans(batch, master_key, /*creation_time=*/1);
+                m_wallet->SetupDescriptorScriptPubKeyMans(batch, master_key, /*creation_time=*/rescan ? 1 : 0);
             } catch (const std::exception& e) {
                 batch.TxnAbort();
                 return util::Unexpected{WalletError{WalletErrorCode::GenericError, Untranslated(e.what())}};
@@ -219,9 +222,11 @@ public:
             }
         }
 
-        // A restored mnemonic may control funds received at any point in the
-        // chain. Do not silently skip history; ScanFromTime reports the earliest
-        // time it could successfully scan if pruning prevents a full rescan.
+        // Fresh wallets do not need a historical scan. A restored mnemonic may
+        // control funds received at any point in the chain, so scan from genesis
+        // and surface pruning or read failures instead of silently skipping history.
+        if (!rescan) return {};
+
         WalletRescanReserver reserver{*m_wallet};
         if (!reserver.reserve()) {
             return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Wallet is already rescanning.")}};
