@@ -1796,6 +1796,7 @@ bool GenericTransactionSignatureChecker<T>::CheckFalconSignature(
     std::span<const unsigned char> pubkey,
     const CScript& scriptCode) const
 {
+#ifdef ENABLE_FALCON
     if (sig.size() != falcon::SIGNATURE_SIZE ||
         pubkey.size() != falcon::PUBLIC_KEY_SIZE ||
         amount < 0 || nIn >= txTo->vin.size() || m_chain_genesis.IsNull()) {
@@ -1805,6 +1806,9 @@ bool GenericTransactionSignatureChecker<T>::CheckFalconSignature(
     const CTxOut spent_output{amount, scriptCode};
     return falcon::VerifyTransactionSignature(
         tx, nIn, spent_output, m_chain_genesis, sig, pubkey);
+#else
+    return false;
+#endif
 }
 
 template <class T>
@@ -2073,6 +2077,9 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             }
             return set_success(serror);
         }
+#ifndef ENABLE_FALCON
+        return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
+#else
         if (stack.empty()) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WITNESS_EMPTY);
         if (stack.size() > 100) return set_error(serror, SCRIPT_ERR_STACK_SIZE);
         size_t witness_bytes{0};
@@ -2112,6 +2119,7 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
         }
         return ExecuteWitnessScript(std::move(stack), exec_script, flags, SigVersion::WITNESS_V2, checker, execdata, serror);
+#endif
     } else if (!is_p2sh && CScript::IsPayToAnchor(witversion, program)) {
         return true;
     } else {
