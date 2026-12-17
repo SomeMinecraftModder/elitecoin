@@ -7,6 +7,7 @@
 #include <crypto/bip39.h>
 #include <util/strencodings.h>
 
+#include <algorithm>
 #include <array>
 #include <string>
 
@@ -32,6 +33,23 @@ BOOST_AUTO_TEST_CASE(bip39_entropy_mnemonic_roundtrip)
     const auto long_decoded{bip39::MnemonicToEntropy(*long_mnemonic)};
     BOOST_REQUIRE(long_decoded);
     BOOST_CHECK_EQUAL(HexStr(*long_decoded), HexStr(max_entropy));
+}
+
+BOOST_AUTO_TEST_CASE(bip39_supports_all_entropy_sizes)
+{
+    const std::array<std::pair<size_t, size_t>, 5> sizes{{
+        {16, 12}, {20, 15}, {24, 18}, {28, 21}, {32, 24},
+    }};
+    for (const auto& [entropy_size, word_count] : sizes) {
+        const std::vector<unsigned char> entropy(entropy_size, 0);
+        const auto mnemonic{bip39::EntropyToMnemonic(entropy)};
+        BOOST_REQUIRE(mnemonic);
+        BOOST_CHECK_EQUAL(std::count(mnemonic->begin(), mnemonic->end(), ' ') + 1, word_count);
+
+        const auto decoded{bip39::MnemonicToEntropy(*mnemonic)};
+        BOOST_REQUIRE(decoded);
+        BOOST_CHECK_EQUAL(HexStr(*decoded), HexStr(entropy));
+    }
 }
 
 BOOST_AUTO_TEST_CASE(bip39_rejects_invalid_mnemonics)
