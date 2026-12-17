@@ -1,0 +1,52 @@
+// Copyright (c) 2026 The Elitecoin developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or https://opensource.org/license/mit.
+
+#include <boost/test/unit_test.hpp>
+
+#include <crypto/bip39.h>
+#include <util/strencodings.h>
+
+#include <array>
+#include <string>
+
+BOOST_AUTO_TEST_SUITE(bip39_tests)
+
+BOOST_AUTO_TEST_CASE(bip39_entropy_mnemonic_roundtrip)
+{
+    const std::array<unsigned char, 16> zero_entropy{};
+    const auto mnemonic{bip39::EntropyToMnemonic(zero_entropy)};
+    BOOST_REQUIRE(mnemonic);
+    BOOST_CHECK_EQUAL(*mnemonic, "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about");
+    const auto decoded{bip39::MnemonicToEntropy(*mnemonic)};
+    BOOST_REQUIRE(decoded);
+    BOOST_CHECK_EQUAL(HexStr(*decoded), "00000000000000000000000000000000");
+
+    const std::array<unsigned char, 32> max_entropy = [] {
+        std::array<unsigned char, 32> value{};
+        value.fill(0xff);
+        return value;
+    }();
+    const auto long_mnemonic{bip39::EntropyToMnemonic(max_entropy)};
+    BOOST_REQUIRE(long_mnemonic);
+    const auto long_decoded{bip39::MnemonicToEntropy(*long_mnemonic)};
+    BOOST_REQUIRE(long_decoded);
+    BOOST_CHECK_EQUAL(HexStr(*long_decoded), HexStr(max_entropy));
+}
+
+BOOST_AUTO_TEST_CASE(bip39_rejects_invalid_mnemonics)
+{
+    BOOST_CHECK(!bip39::MnemonicToEntropy("abandon abandon abandon"));
+    BOOST_CHECK(!bip39::MnemonicToEntropy("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon"));
+    BOOST_CHECK(!bip39::MnemonicToEntropy("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon invalidword"));
+}
+
+BOOST_AUTO_TEST_CASE(bip39_seed_vector)
+{
+    const std::string mnemonic{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"};
+    const auto seed{bip39::MnemonicToSeed(mnemonic, "TREZOR")};
+    BOOST_REQUIRE(seed);
+    BOOST_CHECK_EQUAL(HexStr(*seed), "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04");
+}
+
+BOOST_AUTO_TEST_SUITE_END()

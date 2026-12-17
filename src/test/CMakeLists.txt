@@ -18,6 +18,7 @@ add_executable(test_bitcoin
   baseindex_tests.cpp
   bech32_tests.cpp
   bip32_tests.cpp
+  bip39_tests.cpp
   bip324_tests.cpp
   bip352_tests.cpp
   blockchain_tests.cpp
