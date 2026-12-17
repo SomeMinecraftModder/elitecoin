@@ -87,7 +87,7 @@ public:
         add(tr("Network"), m_chain);
         add(tr("Block height"), m_blocks);
         add(tr("Header height"), m_headers);
-        add(tr("Synchronization"), m_sync);
+        add(tr("Verification progress"), m_sync);
         add(tr("Peer connections"), m_peers);
         add(tr("Network activity"), m_network);
         add(tr("Mempool"), m_mempool);
@@ -117,7 +117,17 @@ private:
     void refresh()
     {
         if (!m_model) {
-            m_status->setText(tr("Unavailable"));
+            const QString unavailable = tr("Unavailable");
+            m_status->setText(unavailable);
+            m_chain->setText(unavailable);
+            m_blocks->setText(unavailable);
+            m_headers->setText(unavailable);
+            m_sync->setText(unavailable);
+            m_peers->setText(unavailable);
+            m_network->setText(unavailable);
+            m_mempool->setText(unavailable);
+            m_received->setText(unavailable);
+            m_sent->setText(unavailable);
             return;
         }
 
