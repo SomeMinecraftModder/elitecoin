@@ -228,7 +228,7 @@ public:
         }
         const int64_t scanned_from = m_wallet->Scanner().ScanFromTime(1, reserver);
         if (scanned_from > 1) {
-            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("The wallet was initialized, but the blockchain is pruned and a complete recovery rescan was not possible.")}};
+            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("The wallet was initialized, but a complete recovery rescan was not possible. The chain may be pruned or contain unreadable blocks.")}};
         }
         return {};
     }
