@@ -2277,6 +2277,7 @@ size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& wi
         }
         if (witness.empty()) return 0;
         const auto script_bytes = witness.back();
+        if (script_bytes.size() > MAX_SCRIPT_SIZE) return 0;
         const CScript script(script_bytes.begin(), script_bytes.end());
         size_t count{0};
         auto pc = script.begin();
@@ -2325,7 +2326,7 @@ size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey,
         }
         CScript subscript(data.begin(), data.end());
         if (subscript.IsWitnessProgram(witnessversion, witnessprogram)) {
-            return WitnessSigOps(witnessversion, witnessprogram, witness);
+            return WitnessSigOps(witnessversion, witnessprogram, witness, flags & SCRIPT_VERIFY_FALCON);
         }
     }
 
