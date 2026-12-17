@@ -18,17 +18,18 @@
 
 #include <QAbstractItemDelegate>
 #include <QApplication>
-#include <QDateTime>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QPainter>
 #include <QPushButton>
-#include <QLocale>
 #include <QSettings>
-#include <QVBoxLayout>
 #include <QStatusTipEvent>
+#include <QStringList>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <map>
@@ -36,7 +37,7 @@
 #define DECORATION_SIZE 54
 #define NUM_ITEMS 5
 
-static QString WalletBackupSettingsKey(const QString& wallet_name)
+static QString walletBackupSettingsKey(const QString& wallet_name)
 {
     const QByteArray digest = QCryptographicHash::hash(wallet_name.toUtf8(), QCryptographicHash::Sha256).toHex();
     return QStringLiteral("WalletBackups/%1").arg(QString::fromLatin1(digest));
@@ -405,7 +406,7 @@ void OverviewPage::updateWalletSafetyStatus()
     }
 
     QSettings settings;
-    const QDateTime last_backup = settings.value(WalletBackupSettingsKey(walletModel->getWalletName())).toDateTime();
+    const QDateTime last_backup = settings.value(walletBackupSettingsKey(walletModel->getWalletName())).toDateTime();
     if (!last_backup.isValid()) {
         status.append(tr("Backup history: No successful backup has been recorded by this installation. This does not mean that no backup exists."));
     } else {
@@ -420,7 +421,7 @@ void OverviewPage::recordWalletBackup()
     if (!walletModel) return;
 
     QSettings settings;
-    settings.setValue(WalletBackupSettingsKey(walletModel->getWalletName()), QDateTime::currentDateTimeUtc());
+    settings.setValue(walletBackupSettingsKey(walletModel->getWalletName()), QDateTime::currentDateTimeUtc());
     settings.sync();
     if (settings.status() == QSettings::NoError) {
         updateWalletSafetyStatus();
