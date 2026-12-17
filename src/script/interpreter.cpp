@@ -1922,7 +1922,7 @@ static bool ExecuteWitnessScript(std::vector<valtype> stack, const CScript& exec
     }
 
     // Falcon witness-v2 needs larger bounded elements for the fixed-size key and signature.
-    const size_t max_element_size = sigversion == SigVersion::WITNESS_V2 ? falcon::WITNESS_MAX_BYTES : MAX_SCRIPT_ELEMENT_SIZE;
+    const size_t max_element_size = sigversion == SigVersion::WITNESS_V2 ? falcon::WITNESS_MAX_ITEM_BYTES : MAX_SCRIPT_ELEMENT_SIZE;
     for (const valtype& elem : stack) {
         if (elem.size() > max_element_size) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
     }
