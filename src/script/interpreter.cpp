@@ -2075,7 +2075,8 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
         if (stack.size() == falcon::WITNESS_ITEM_COUNT &&
             stack[0].size() == falcon::SIGNATURE_SIZE &&
             stack[1].size() == falcon::PUBLIC_KEY_SIZE) {
-            if (falcon::PublicKeyCommitment(stack[1]) != uint256{std::span<const unsigned char>{program}}) {
+            const uint256 key_commitment = falcon::PublicKeyCommitment(stack[1]);
+            if (!std::equal(key_commitment.begin(), key_commitment.end(), program.begin())) {
                 return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
             }
             const CScript key_path_script = CScript() << OP_2 << program;
