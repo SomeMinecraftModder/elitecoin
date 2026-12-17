@@ -21,6 +21,7 @@
 #include <util/ui_change_type.h>
 #include <wallet/coincontrol.h>
 #include <wallet/context.h>
+#include <wallet/db.h>
 #include <wallet/export.h>
 #include <wallet/feebumper.h>
 #include <wallet/fees.h>
@@ -35,6 +36,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -176,6 +178,64 @@ public:
     util::Expected<CExtPubKey, wallet::WalletError> addHDKey(const std::optional<CExtKey>& key) override
     {
         return m_wallet->AddHDKey(key);
+    }
+
+    util::Expected<void, wallet::WalletError> initializeHDSeed(std::span<const unsigned char> seed, bool rescan) override
+    {
+        if (seed.size() != 64) {
+            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("BIP39 seed must be exactly 64 bytes.")}};
+        }
+
+        CExtKey master_key;
+        master_key.SetSeed(std::as_bytes(seed));
+        if (!master_key.key.IsValid()) {
+            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("The recovery seed did not produce a valid BIP32 master key.")}};
+        }
+
+        {
+            LOCK(m_wallet->cs_wallet);
+            if (!m_wallet->IsWalletFlagSet(WALLET_FLAG_BLANK_WALLET)) {
+                return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("A recovery seed can only initialize a new blank wallet.")}};
+            }
+            if (!m_wallet->IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS)) {
+                return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("BIP39 recovery requires a descriptor wallet.")}};
+            }
+            if (m_wallet->IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS)) {
+                return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Cannot initialize a recovery seed in a watch-only wallet.")}};
+            }
+            if (m_wallet->IsLocked()) {
+                return util::Unexpected{WalletError{WalletErrorCode::UnlockNeeded, _("Wallet needs to be unlocked to initialize its recovery seed.")}};
+            }
+
+            WalletBatch batch{m_wallet->GetDatabase()};
+            if (!batch.TxnBegin()) {
+                return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Unable to begin wallet database transaction.")}};
+            }
+            try {
+                m_wallet->SetupDescriptorScriptPubKeyMans(batch, master_key, /*creation_time=*/rescan ? 1 : 0);
+            } catch (const std::exception& e) {
+                batch.TxnAbort();
+                return util::Unexpected{WalletError{WalletErrorCode::GenericError, Untranslated(e.what())}};
+            }
+            if (!batch.TxnCommit()) {
+                return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Unable to commit recovery descriptors to the wallet database.")}};
+            }
+        }
+
+        // Fresh wallets do not need a historical scan. A restored mnemonic may
+        // control funds received at any point in the chain, so scan from genesis
+        // and surface pruning or read failures instead of silently skipping history.
+        if (!rescan) return {};
+
+        WalletRescanReserver reserver{*m_wallet};
+        if (!reserver.reserve()) {
+            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Wallet is already rescanning.")}};
+        }
+        const int64_t scanned_from = m_wallet->Scanner().ScanFromTime(1, reserver);
+        if (scanned_from > 1) {
+            return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("The wallet was initialized, but a complete recovery rescan was not possible. The chain may be pruned or contain unreadable blocks.")}};
+        }
+        return {};
     }
 
     SigningResult signMessage(const std::string& message, const PKHash& pkhash, std::string& str_sig) override

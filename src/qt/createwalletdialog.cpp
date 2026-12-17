@@ -17,12 +17,16 @@ CreateWalletDialog::CreateWalletDialog(QWidget* parent) :
     ui(new Ui::CreateWalletDialog)
 {
     ui->setupUi(this);
+    connect(ui->restore_mnemonic_button, &QPushButton::clicked, this, &CreateWalletDialog::restoreMnemonicRequested);
     ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Create"));
     ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+    ui->restore_mnemonic_button->setEnabled(false);
     ui->wallet_name_line_edit->setFocus(Qt::ActiveWindowFocusReason);
 
     connect(ui->wallet_name_line_edit, &QLineEdit::textEdited, [this](const QString& text) {
-        ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(!text.isEmpty());
+        const bool has_name = !text.trimmed().isEmpty();
+        ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(has_name);
+        ui->restore_mnemonic_button->setEnabled(has_name && !ui->external_signer_checkbox->isChecked());
     });
 
     connect(ui->encrypt_wallet_checkbox, &QCheckBox::toggled, [this](bool checked) {
@@ -48,6 +52,8 @@ CreateWalletDialog::CreateWalletDialog(QWidget* parent) :
         ui->encrypt_wallet_checkbox->setEnabled(!checked);
         ui->blank_wallet_checkbox->setEnabled(!checked);
         ui->disable_privkeys_checkbox->setEnabled(!checked);
+        ui->restore_mnemonic_button->setEnabled(
+            !checked && !ui->wallet_name_line_edit->text().trimmed().isEmpty());
 
         // The external signer checkbox is only enabled when a device is detected.
         // In that case it is checked by default. Toggling it restores the other
@@ -101,6 +107,7 @@ void CreateWalletDialog::setSigners(const std::vector<std::unique_ptr<interfaces
 {
     m_has_signers = !signers.empty();
     if (m_has_signers) {
+        ui->restore_mnemonic_button->setEnabled(false);
         ui->external_signer_checkbox->setEnabled(true);
         ui->external_signer_checkbox->setChecked(true);
         ui->encrypt_wallet_checkbox->setEnabled(false);

@@ -7,8 +7,10 @@
 
 #include <interfaces/chain.h>
 #include <script/descriptor.h>
+#include <script/keyorigin.h>
 #include <util/fs.h>
 
+#include <cstdint>
 #include <vector>
 
 namespace wallet {
@@ -184,7 +186,7 @@ public:
     bool IsCanonicallyEquivalent(const WalletDescriptor& other) const;
 };
 
-WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const OutputType& output_type, bool internal);
+WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& account_key, const OutputType& output_type, bool internal, int64_t creation_time, const KeyOriginInfo& key_origin);
 } // namespace wallet
 
 #endif // BITCOIN_WALLET_WALLETUTIL_H

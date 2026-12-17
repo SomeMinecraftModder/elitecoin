@@ -858,18 +858,51 @@ std::unique_ptr<DescriptorScriptPubKeyMan> DescriptorScriptPubKeyMan::LoadFromSt
     return std::unique_ptr<DescriptorScriptPubKeyMan>(new DescriptorScriptPubKeyMan(storage, id, descriptor, keypool_size, keys, ckeys));
 }
 
-std::unique_ptr<DescriptorScriptPubKeyMan> DescriptorScriptPubKeyMan::GenerateNewSingleSig(WalletStorage& storage, WalletBatch& batch, int64_t keypool_size, const CExtKey& master_key, OutputType addr_type, bool internal)
+std::unique_ptr<DescriptorScriptPubKeyMan> DescriptorScriptPubKeyMan::GenerateNewSingleSig(WalletStorage& storage, WalletBatch& batch, int64_t keypool_size, const CExtKey& master_key, OutputType addr_type, bool internal, int64_t creation_time)
 {
-    WalletDescriptor desc = GenerateWalletDescriptor(master_key.Neuter(), addr_type, internal);
+    if (!master_key.key.IsValid()) {
+        throw std::runtime_error(std::string(__func__) + ": invalid BIP32 master private key");
+    }
+
+    uint32_t purpose{0};
+    switch (addr_type) {
+    case OutputType::LEGACY:
+        purpose = 44;
+        break;
+    case OutputType::P2SH_SEGWIT:
+        purpose = 49;
+        break;
+    case OutputType::BECH32:
+        purpose = 84;
+        break;
+    case OutputType::BECH32M:
+        purpose = 86;
+        break;
+    case OutputType::UNKNOWN:
+        AssertUnreachable();
+    }
+
+    const std::vector<uint32_t> account_path{
+        purpose | BIP32_HARDENED_FLAG,
+        1336U | BIP32_HARDENED_FLAG,
+        BIP32_HARDENED_FLAG, // account 0
+    };
+    const auto account{DeriveExtKey(master_key, account_path)};
+    if (!account) {
+        throw std::runtime_error(std::string(__func__) + ": unable to derive hardened BIP32 account key");
+    }
+
+    WalletDescriptor desc = GenerateWalletDescriptor(account->first.Neuter(), addr_type, internal, creation_time, account->second);
 
     auto spkm = std::unique_ptr<DescriptorScriptPubKeyMan>(new DescriptorScriptPubKeyMan(storage, desc, keypool_size));
 
     LOCK(spkm->cs_desc_man);
     Assert(spkm->m_storage.IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS));
 
-    // Store the master private key, and descriptor
-    if (!spkm->AddDescriptorKeyWithDB(batch, master_key.key, master_key.key.GetPubKey())) {
-        throw std::runtime_error(std::string(__func__) + ": writing descriptor master private key failed");
+    // Store the account private key, not the master private key. The descriptor
+    // can self-expand from its account xpub without needing hardened derivation.
+    if (!spkm->AddDescriptorKeyWithDB(batch, account->first.key, account->first.key.GetPubKey())) {
+        throw std::runtime_error(std::string(__func__) + ": writing descriptor account private key failed");
     }
     if (!batch.WriteDescriptor(spkm->GetID(), spkm->m_wallet_descriptor)) {
         throw std::runtime_error(std::string(__func__) + ": writing descriptor failed");

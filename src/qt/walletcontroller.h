@@ -5,6 +5,7 @@
 #ifndef BITCOIN_QT_WALLETCONTROLLER_H
 #define BITCOIN_QT_WALLETCONTROLLER_H
 
+#include <crypto/bip39.h>
 #include <qt/sendcoinsrecipient.h>
 #include <support/allocators/secure.h>
 #include <sync.h>
@@ -127,11 +128,16 @@ Q_SIGNALS:
     void created(WalletModel* wallet_model);
 
 private:
+    bool prepareMnemonic();
+    void restoreMnemonic();
     void askPassphrase();
     void createWallet();
     void finish();
 
     SecureString m_passphrase;
+    bip39::SecureBytes m_bip39_seed;
+    bool m_use_bip39{false};
+    bool m_rescan_bip39{false};
     CreateWalletDialog* m_create_wallet_dialog{nullptr};
     AskPassphraseDialog* m_passphrase_dialog{nullptr};
 };

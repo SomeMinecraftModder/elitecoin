@@ -4,6 +4,10 @@
 
 #include <qt/walletcontroller.h>
 
+#include <crypto/bip39.h>
+#include <random.h>
+#include <support/cleanse.h>
+
 #include <qt/askpassphrasedialog.h>
 #include <qt/clientmodel.h>
 #include <qt/createwalletdialog.h>
@@ -20,12 +24,16 @@
 #include <wallet/wallet.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QMessageBox>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QMetaObject>
+#include <QPushButton>
 #include <QMutexLocker>
 #include <QThread>
 #include <QTimer>
@@ -226,6 +234,127 @@ CreateWalletActivity::~CreateWalletActivity()
     delete m_passphrase_dialog;
 }
 
+bool CreateWalletActivity::prepareMnemonic()
+{
+    m_use_bip39 = !m_create_wallet_dialog->isDisablePrivateKeysChecked() &&
+                  !m_create_wallet_dialog->isMakeBlankWalletChecked() &&
+                  !m_create_wallet_dialog->isExternalSignerChecked();
+    m_rescan_bip39 = false;
+    if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
+    m_bip39_seed.clear();
+    if (!m_use_bip39) return true;
+
+    std::array<unsigned char, 16> entropy{};
+    GetStrongRandBytes(entropy);
+    auto mnemonic = bip39::EntropyToMnemonic(entropy);
+    memory_cleanse(entropy.data(), entropy.size());
+    if (!mnemonic) {
+        QMessageBox::critical(m_parent_widget, tr("Recovery phrase error"),
+                              tr("A recovery phrase could not be generated securely. No wallet was created."));
+        m_use_bip39 = false;
+        return false;
+    }
+
+    const auto seed = bip39::MnemonicToSeed(*mnemonic, "");
+    if (!seed) {
+        memory_cleanse(mnemonic->data(), mnemonic->size());
+        QMessageBox::critical(m_parent_widget, tr("Recovery phrase error"),
+                              tr("The recovery phrase could not be converted into a wallet seed. No wallet was created."));
+        m_use_bip39 = false;
+        return false;
+    }
+    m_bip39_seed = *seed;
+
+    QMessageBox box(QMessageBox::Warning, tr("Back up your recovery phrase"),
+                    tr("Write down these 12 words in the correct order and keep them somewhere safe. "
+                       "Anyone who obtains them can spend your ELITE. Do not store them in a screenshot "
+                       "or share them with anyone."),
+                    QMessageBox::Ok | QMessageBox::Cancel, m_parent_widget);
+    box.setInformativeText(QString::fromStdString(*mnemonic));
+    box.button(QMessageBox::Ok)->setText(tr("I have written it down"));
+    box.setDefaultButton(QMessageBox::Cancel);
+    const bool backed_up = box.exec() == QMessageBox::Ok;
+    memory_cleanse(mnemonic->data(), mnemonic->size());
+    if (!backed_up) {
+        if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
+        m_bip39_seed.clear();
+        m_use_bip39 = false;
+        return false;
+    }
+    return true;
+}
+
+void CreateWalletActivity::restoreMnemonic()
+{
+    m_create_wallet_dialog->hide();
+
+    bool accepted{false};
+    QString entered = QInputDialog::getMultiLineText(
+        m_parent_widget, tr("Restore wallet"),
+        tr("Enter your BIP39 recovery words in the correct order:"), QString(), &accepted);
+    if (!accepted) {
+        entered.fill(QChar(0));
+        m_create_wallet_dialog->show();
+        return;
+    }
+
+    // BIP39 requires NFKD normalization. simplified() also canonicalizes
+    // whitespace pasted from line-wrapped paper backups into single spaces.
+    QString normalized_mnemonic = entered.normalized(QString::NormalizationForm_KD).simplified();
+    QByteArray mnemonic_bytes = normalized_mnemonic.toUtf8();
+
+    QString entered_passphrase = QInputDialog::getText(
+        m_parent_widget, tr("BIP39 passphrase"),
+        tr("Enter the optional BIP39 passphrase used when this wallet was created. "
+           "Leave empty if you did not set one. A different passphrase creates a different wallet."),
+        QLineEdit::Password, QString(), &accepted);
+    if (!accepted) {
+        memory_cleanse(mnemonic_bytes.data(), mnemonic_bytes.size());
+        entered.fill(QChar(0));
+        normalized_mnemonic.fill(QChar(0));
+        entered_passphrase.fill(QChar(0));
+        m_create_wallet_dialog->show();
+        return;
+    }
+    QString normalized_passphrase = entered_passphrase.normalized(QString::NormalizationForm_KD);
+    QByteArray passphrase_bytes = normalized_passphrase.toUtf8();
+
+    const auto seed = bip39::MnemonicToSeed(
+        std::string_view{mnemonic_bytes.constData(), static_cast<size_t>(mnemonic_bytes.size())},
+        std::string_view{passphrase_bytes.constData(), static_cast<size_t>(passphrase_bytes.size())});
+    memory_cleanse(mnemonic_bytes.data(), mnemonic_bytes.size());
+    memory_cleanse(passphrase_bytes.data(), passphrase_bytes.size());
+    entered.fill(QChar(0));
+    normalized_mnemonic.fill(QChar(0));
+    entered_passphrase.fill(QChar(0));
+    normalized_passphrase.fill(QChar(0));
+    if (!seed) {
+        QMessageBox::critical(m_parent_widget, tr("Invalid recovery phrase"),
+                              tr("The words are not a valid English BIP39 mnemonic or the checksum is incorrect."));
+        m_create_wallet_dialog->show();
+        return;
+    }
+
+    if (m_create_wallet_dialog->isDisablePrivateKeysChecked() ||
+        m_create_wallet_dialog->isMakeBlankWalletChecked() ||
+        m_create_wallet_dialog->isExternalSignerChecked()) {
+        QMessageBox::warning(m_parent_widget, tr("Recovery unavailable"),
+                             tr("Mnemonic recovery requires a standard descriptor wallet with private keys enabled. "
+                                "Disable the advanced wallet options and try again."));
+        m_create_wallet_dialog->show();
+        return;
+    }
+
+    m_bip39_seed = *seed;
+    m_use_bip39 = true;
+    m_rescan_bip39 = true;
+    if (m_create_wallet_dialog->isEncryptWalletChecked()) {
+        askPassphrase();
+    } else {
+        createWallet();
+    }
+}
+
 void CreateWalletActivity::askPassphrase()
 {
     m_passphrase_dialog = new AskPassphraseDialog(AskPassphraseDialog::Encrypt, m_parent_widget, &m_passphrase);
@@ -259,18 +388,45 @@ void CreateWalletActivity::createWallet()
     if (m_create_wallet_dialog->isDisablePrivateKeysChecked()) {
         flags |= WALLET_FLAG_DISABLE_PRIVATE_KEYS;
     }
-    if (m_create_wallet_dialog->isMakeBlankWalletChecked()) {
+    if (m_create_wallet_dialog->isMakeBlankWalletChecked() || m_use_bip39) {
+        // BIP39 initialization installs deterministic descriptors after creation.
         flags |= WALLET_FLAG_BLANK_WALLET;
     }
     if (m_create_wallet_dialog->isExternalSignerChecked()) {
         flags |= WALLET_FLAG_EXTERNAL_SIGNER;
     }
 
-    QTimer::singleShot(500ms, worker(), [this, name, flags] {
+    const bool use_bip39 = m_use_bip39;
+    const bool rescan_bip39 = m_rescan_bip39;
+    const auto recovery_seed = m_bip39_seed;
+    QTimer::singleShot(500ms, worker(), [this, name, flags, use_bip39, rescan_bip39, recovery_seed] {
+        // Create the wallet encrypted from the outset when requested. Unlock it
+        // only for deterministic descriptor initialization, then lock it again.
         auto wallet{node().walletLoader().createWallet(name, m_passphrase, flags, m_warning_message)};
 
         if (wallet) {
-            m_wallet_model = m_wallet_controller->getOrCreateWallet(std::move(*wallet));
+            if (use_bip39) {
+                const bool relock_after_initialization = (*wallet)->isCrypted() && (*wallet)->isLocked();
+                if (relock_after_initialization) {
+                    auto unlocked = (*wallet)->unlock(m_passphrase);
+                    if (!unlocked) m_error_message = unlocked.error().message;
+                }
+
+                if (m_error_message.empty()) {
+                    auto initialized = (*wallet)->initializeHDSeed(recovery_seed, rescan_bip39);
+                    if (!initialized) m_error_message = initialized.error().message;
+                }
+
+                if (relock_after_initialization && !(*wallet)->lock() && m_error_message.empty()) {
+                    m_error_message = Untranslated("The wallet was initialized but could not be locked again.");
+                }
+            }
+
+            if (m_error_message.empty()) {
+                m_wallet_model = m_wallet_controller->getOrCreateWallet(std::move(*wallet));
+            } else {
+                (*wallet)->remove();
+            }
         } else {
             m_error_message = util::ErrorString(wallet);
         }
@@ -278,9 +434,10 @@ void CreateWalletActivity::createWallet()
         QTimer::singleShot(500ms, this, &CreateWalletActivity::finish);
     });
 }
-
 void CreateWalletActivity::finish()
 {
+    if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
+    m_bip39_seed.clear();
     if (!m_error_message.empty()) {
         QMessageBox::critical(m_parent_widget, tr("Create wallet failed"), QString::fromStdString(m_error_message.translated));
     } else if (!m_warning_message.empty()) {
@@ -307,6 +464,7 @@ void CreateWalletActivity::create()
         signers.clear();
     }
     m_create_wallet_dialog->setSigners(signers);
+    connect(m_create_wallet_dialog, &CreateWalletDialog::restoreMnemonicRequested, this, &CreateWalletActivity::restoreMnemonic);
 
     m_create_wallet_dialog->setWindowModality(Qt::ApplicationModal);
     m_create_wallet_dialog->show();
@@ -318,6 +476,10 @@ void CreateWalletActivity::create()
         Q_EMIT finished();
     });
     connect(m_create_wallet_dialog, &QDialog::accepted, [this] {
+        if (!prepareMnemonic()) {
+            Q_EMIT finished();
+            return;
+        }
         if (m_create_wallet_dialog->isEncryptWalletChecked()) {
             askPassphrase();
         } else {
