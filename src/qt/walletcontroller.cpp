@@ -6,6 +6,7 @@
 
 #include <crypto/bip39.h>
 #include <random.h>
+#include <support/cleanse.h>
 
 #include <qt/askpassphrasedialog.h>
 #include <qt/clientmodel.h>
@@ -28,6 +29,8 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QMessageBox>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QMetaObject>
 #include <QPushButton>
 #include <QMutexLocker>
@@ -274,6 +277,64 @@ bool CreateWalletActivity::prepareMnemonic()
     return true;
 }
 
+void CreateWalletActivity::restoreMnemonic()
+{
+    m_create_wallet_dialog->hide();
+
+    bool accepted{false};
+    const QString entered = QInputDialog::getMultiLineText(
+        m_parent_widget, tr("Restore wallet"),
+        tr("Enter your BIP39 recovery words in the correct order:"), QString(), &accepted);
+    if (!accepted) {
+        m_create_wallet_dialog->show();
+        return;
+    }
+
+    // BIP39 requires NFKD normalization. simplified() also canonicalizes
+    // whitespace pasted from line-wrapped paper backups into single spaces.
+    const QString normalized_mnemonic = entered.simplified().normalized(QString::NormalizationForm_KD);
+    const QByteArray mnemonic_bytes = normalized_mnemonic.toUtf8();
+
+    const QString entered_passphrase = QInputDialog::getText(
+        m_parent_widget, tr("BIP39 passphrase"),
+        tr("Enter the optional BIP39 passphrase used when this wallet was created. "
+           "Leave empty if you did not set one. A different passphrase creates a different wallet."),
+        QLineEdit::Password, QString(), &accepted);
+    if (!accepted) {
+        m_create_wallet_dialog->show();
+        return;
+    }
+    const QByteArray passphrase_bytes = entered_passphrase.normalized(QString::NormalizationForm_KD).toUtf8();
+
+    const auto seed = bip39::MnemonicToSeed(
+        std::string_view{mnemonic_bytes.constData(), static_cast<size_t>(mnemonic_bytes.size())},
+        std::string_view{passphrase_bytes.constData(), static_cast<size_t>(passphrase_bytes.size())});
+    if (!seed) {
+        QMessageBox::critical(m_parent_widget, tr("Invalid recovery phrase"),
+                              tr("The words are not a valid English BIP39 mnemonic or the checksum is incorrect."));
+        m_create_wallet_dialog->show();
+        return;
+    }
+
+    if (m_create_wallet_dialog->isDisablePrivateKeysChecked() ||
+        m_create_wallet_dialog->isMakeBlankWalletChecked() ||
+        m_create_wallet_dialog->isExternalSignerChecked()) {
+        QMessageBox::warning(m_parent_widget, tr("Recovery unavailable"),
+                             tr("Mnemonic recovery requires a standard descriptor wallet with private keys enabled. "
+                                "Disable the advanced wallet options and try again."));
+        m_create_wallet_dialog->show();
+        return;
+    }
+
+    m_bip39_seed = *seed;
+    m_use_bip39 = true;
+    if (m_create_wallet_dialog->isEncryptWalletChecked()) {
+        askPassphrase();
+    } else {
+        createWallet();
+    }
+}
+
 void CreateWalletActivity::askPassphrase()
 {
     m_passphrase_dialog = new AskPassphraseDialog(AskPassphraseDialog::Encrypt, m_parent_widget, &m_passphrase);
@@ -371,6 +432,7 @@ void CreateWalletActivity::create()
         signers.clear();
     }
     m_create_wallet_dialog->setSigners(signers);
+    connect(m_create_wallet_dialog, &CreateWalletDialog::restoreMnemonicRequested, this, &CreateWalletActivity::restoreMnemonic);
 
     m_create_wallet_dialog->setWindowModality(Qt::ApplicationModal);
     m_create_wallet_dialog->show();
