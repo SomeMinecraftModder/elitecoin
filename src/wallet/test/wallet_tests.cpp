@@ -212,11 +212,11 @@ BOOST_FIXTURE_TEST_CASE(bip39_wallet_rescans_historical_payment, BIP39RecoveryTe
     const auto original_destination{original_interface->getNewDestination(OutputType::BECH32, "")};
     BOOST_REQUIRE(original_destination);
 
-    // Mine a mature coinbase, then send it to the BIP39 receive address.
+    // Mine a coinbase to maturity (including the extra confirmation required by the wallet), then send it to the BIP39 receive address.
     const CKey mining_key{GenerateRandomKey()};
     const CScript mining_script{GetScriptForRawPubKey(mining_key.GetPubKey())};
     COutPoint spendable_coinbase;
-    for (int height = 1; height <= COINBASE_MATURITY; ++height) {
+    for (int height = 1; height <= COINBASE_MATURITY + 1; ++height) {
         const COutPoint coinbase{MineBlock(m_node, {.coinbase_output_script = mining_script})};
         BOOST_REQUIRE(!coinbase.IsNull());
         if (height == 1) spendable_coinbase = coinbase;
