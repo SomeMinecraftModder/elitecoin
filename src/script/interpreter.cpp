@@ -408,6 +408,8 @@ static bool EvalChecksig(const valtype& sig, const valtype& pubkey, CScript::con
         return EvalChecksigPreTapscript(sig, pubkey, pbegincodehash, pend, flags, checker, sigversion, serror, success);
     case SigVersion::TAPSCRIPT:
         return EvalChecksigTapscript(sig, pubkey, execdata, flags, checker, sigversion, serror, success);
+    case SigVersion::WITNESS_V2:
+        return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
     case SigVersion::TAPROOT:
         // Key path spending in Taproot has no script, so this is unreachable.
         break;
@@ -440,6 +442,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
         return set_error(serror, SCRIPT_ERR_SCRIPT_SIZE);
     }
     int nOpCount = 0;
+    int nFalconSigOps = 0;
     bool fRequireMinimal = (flags & SCRIPT_VERIFY_MINIMALDATA) != 0;
     uint32_t opcode_pos = 0;
     execdata.m_codeseparator_pos = 0xFFFFFFFFUL;
@@ -1075,6 +1078,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
                         }
                         break;
                     }
+                    if (++nFalconSigOps > 4) return set_error(serror, SCRIPT_ERR_OP_COUNT);
                     if (stack.size() < 2) return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
                     const valtype& signature = stacktop(-2);
                     const valtype& public_key = stacktop(-1);
@@ -2070,6 +2074,15 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             return set_success(serror);
         }
         if (stack.empty()) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WITNESS_EMPTY);
+        if (stack.size() > 100) return set_error(serror, SCRIPT_ERR_STACK_SIZE);
+        size_t witness_bytes{0};
+        for (const auto& item : stack) {
+            if (item.size() > falcon::WITNESS_MAX_ITEM_BYTES ||
+                item.size() > falcon::WITNESS_MAX_TOTAL_BYTES - witness_bytes) {
+                return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
+            }
+            witness_bytes += item.size();
+        }
 
         // Key path: <666-byte signature> <897-byte public key>.
         if (stack.size() == falcon::WITNESS_ITEM_COUNT &&
@@ -2234,6 +2247,25 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
 
 size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness)
 {
+    if (witversion == 2 && witprogram.size() == 32) {
+        if (witness.size() == falcon::WITNESS_ITEM_COUNT &&
+            witness[0].size() == falcon::SIGNATURE_SIZE &&
+            witness[1].size() == falcon::PUBLIC_KEY_SIZE) {
+            return 1;
+        }
+        if (witness.empty()) return 0;
+        const auto script_bytes = witness.back();
+        const CScript script(script_bytes.begin(), script_bytes.end());
+        size_t count{0};
+        auto pc = script.begin();
+        while (pc < script.end()) {
+            opcodetype opcode;
+            if (!script.GetOp(pc, opcode)) return 0;
+            if (opcode == OP_CHECKFALCONSIG || opcode == OP_CHECKFALCONSIGVERIFY) ++count;
+        }
+        return count;
+    }
+
     if (witversion == 0) {
         if (witprogram.size() == WITNESS_V0_KEYHASH_SIZE)
             return 1;
