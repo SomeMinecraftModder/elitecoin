@@ -16,22 +16,28 @@
 #include <qt/transactiontablemodel.h>
 #include <qt/walletmodel.h>
 
+#include <chainparams.h>
+
 #include <QAbstractItemDelegate>
 #include <QApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QDialog>
+#include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
 #include <QPainter>
 #include <QPushButton>
+#include <QTimer>
 #include <QSettings>
 #include <QStatusTipEvent>
 #include <QStringList>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 
 #define DECORATION_SIZE 54
@@ -42,6 +48,111 @@ static QString walletBackupSettingsKey(const QString& wallet_name)
     const QByteArray digest = QCryptographicHash::hash(wallet_name.toUtf8(), QCryptographicHash::Sha256).toHex();
     return QStringLiteral("WalletBackups/%1").arg(QString::fromLatin1(digest));
 }
+
+static QString formatNodeBytes(uint64_t bytes)
+{
+    const char* units[] = {"B", "KiB", "MiB", "GiB", "TiB"};
+    double value = static_cast<double>(bytes);
+    int unit = 0;
+    while (value >= 1024.0 && unit < 4) {
+        value /= 1024.0;
+        ++unit;
+    }
+    return QStringLiteral("%1 %2").arg(value, 0, 'f', unit == 0 ? 0 : 2).arg(QString::fromLatin1(units[unit]));
+}
+
+class NodeCenterDialog final : public QDialog
+{
+public:
+    explicit NodeCenterDialog(ClientModel* model, QWidget* parent)
+        : QDialog(parent), m_model(model)
+    {
+        setWindowTitle(tr("Elitecoin Node Center"));
+        setMinimumWidth(440);
+        auto* layout = new QVBoxLayout(this);
+        auto* heading = new QLabel(tr("Node and network health"), this);
+        QFont font = heading->font();
+        font.setBold(true);
+        font.setPointSize(font.pointSize() + 2);
+        heading->setFont(font);
+        layout->addWidget(heading);
+
+        auto* form = new QFormLayout();
+        const auto add = [this, form](const QString& name, QLabel*& value) {
+            value = new QLabel(tr("Loading…"), this);
+            value->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            form->addRow(name, value);
+        };
+        add(tr("Node status"), m_status);
+        add(tr("Network"), m_chain);
+        add(tr("Block height"), m_blocks);
+        add(tr("Header height"), m_headers);
+        add(tr("Synchronization"), m_sync);
+        add(tr("Peer connections"), m_peers);
+        add(tr("Network activity"), m_network);
+        add(tr("Mempool"), m_mempool);
+        add(tr("Received"), m_received);
+        add(tr("Sent"), m_sent);
+        layout->addLayout(form);
+
+        auto* close_button = new QPushButton(tr("Close"), this);
+        close_button->setDefault(true);
+        connect(close_button, &QPushButton::clicked, this, &QDialog::accept);
+        layout->addWidget(close_button, 0, Qt::AlignRight);
+
+        m_timer = new QTimer(this);
+        connect(m_timer, &QTimer::timeout, this, [this] { refresh(); });
+        if (model) {
+            connect(model, &QObject::destroyed, this, [this] {
+                m_model = nullptr;
+                m_timer->stop();
+                refresh();
+            });
+        }
+        refresh();
+        m_timer->start(3000);
+    }
+
+private:
+    void refresh()
+    {
+        if (!m_model) {
+            m_status->setText(tr("Unavailable"));
+            return;
+        }
+
+        // Read cached/lock-protected node statistics only. Never run RPC calls
+        // from the GUI thread while refreshing this dialog.
+        auto& node = m_model->node();
+        m_status->setText(node.isLoadingBlocks() ? tr("Loading blocks")
+            : node.isInitialBlockDownload() ? tr("Synchronizing") : tr("Running"));
+        m_chain->setText(QString::fromStdString(Params().GetChainTypeString()));
+        m_blocks->setText(QString::number(node.getNumBlocks()));
+        const int header_height = m_model->getHeaderTipHeight();
+        m_headers->setText(header_height >= 0 ? QString::number(header_height) : tr("Unavailable"));
+
+        const double progress = std::clamp(node.getVerificationProgress(), 0.0, 1.0);
+        m_sync->setText(QStringLiteral("%1%").arg(progress * 100.0, 0, 'f', 2));
+
+        m_peers->setText(tr("%1 total (%2 inbound, %3 outbound)")
+            .arg(m_model->getNumConnections())
+            .arg(m_model->getNumConnections(CONNECTIONS_IN))
+            .arg(m_model->getNumConnections(CONNECTIONS_OUT)));
+        m_network->setText(node.getNetworkActive() ? tr("Active") : tr("Inactive"));
+        m_mempool->setText(tr("%1 transactions").arg(static_cast<qulonglong>(node.getMempoolSize())));
+
+        const int64_t received = std::max<int64_t>(0, node.getTotalBytesRecv());
+        const int64_t sent = std::max<int64_t>(0, node.getTotalBytesSent());
+        m_received->setText(formatNodeBytes(static_cast<uint64_t>(received)));
+        m_sent->setText(formatNodeBytes(static_cast<uint64_t>(sent)));
+    }
+
+    ClientModel* m_model;
+    QTimer* m_timer{nullptr};
+    QLabel *m_status{nullptr}, *m_chain{nullptr}, *m_blocks{nullptr}, *m_headers{nullptr};
+    QLabel *m_sync{nullptr}, *m_peers{nullptr}, *m_network{nullptr}, *m_mempool{nullptr};
+    QLabel *m_received{nullptr}, *m_sent{nullptr};
+};
 
 Q_DECLARE_METATYPE(interfaces::WalletBalances)
 
@@ -190,9 +301,13 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     auto* mining_button = new QPushButton(tr("Mine ELITE"), quick_actions);
     mining_button->setToolTip(tr("Open the built-in ELITE mining dashboard."));
     mining_button->setMinimumHeight(34);
+    auto* node_button = new QPushButton(tr("Node status"), quick_actions);
+    node_button->setToolTip(tr("Inspect synchronization, peer connections, mempool, and network traffic."));
+    node_button->setMinimumHeight(34);
     actions_row->addWidget(send_button);
     actions_row->addWidget(receive_button);
     actions_row->addWidget(mining_button);
+    actions_row->addWidget(node_button);
     quick_layout->addLayout(actions_row);
 
     m_network_status = new QLabel(tr("Network: waiting for node…"), quick_actions);
@@ -202,6 +317,7 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     connect(send_button, &QPushButton::clicked, this, &OverviewPage::sendCoinsClicked);
     connect(receive_button, &QPushButton::clicked, this, &OverviewPage::receiveCoinsClicked);
     connect(mining_button, &QPushButton::clicked, this, &OverviewPage::miningClicked);
+    connect(node_button, &QPushButton::clicked, this, &OverviewPage::showNodeCenter);
     ui->topLayout->insertWidget(1, quick_actions);
 
     // Keep wallet security information visible without implying that a backup
@@ -364,6 +480,12 @@ void OverviewPage::setClientModel(ClientModel *model)
         m_sync_percentage = -1;
         updateNetworkStatus();
     }
+}
+
+void OverviewPage::showNodeCenter()
+{
+    NodeCenterDialog dialog(clientModel, this);
+    dialog.exec();
 }
 
 void OverviewPage::updateNetworkStatus()
