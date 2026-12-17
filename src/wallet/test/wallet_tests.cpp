@@ -22,6 +22,8 @@
 
 #include <addresstype.h>
 #include <chain.h>
+#include <chainparams.h>
+#include <consensus/consensus.h>
 #include <consensus/tx_verify.h>
 #include <consensus/validation.h>
 #include <interfaces/chain.h>
@@ -35,6 +37,7 @@
 #include <script/solver.h>
 #include <test/util/common.h>
 #include <test/util/logging.h>
+#include <test/util/mining.h>
 #include <test/util/random.h>
 #include <test/util/setup_common.h>
 #include <test/util/time.h>
@@ -174,6 +177,94 @@ BOOST_AUTO_TEST_CASE(bip39_wallet_initialization_recreates_addresses)
     BOOST_CHECK_EQUAL(EncodeDestination(*original_address), EncodeDestination(*restored_address));
     BOOST_CHECK(!original->IsWalletFlagSet(WALLET_FLAG_BLANK_WALLET));
     BOOST_CHECK(!restored->IsWalletFlagSet(WALLET_FLAG_BLANK_WALLET));
+
+    original_interface.reset();
+    restored_interface.reset();
+    TestUnloadWallet(std::move(original));
+    TestUnloadWallet(std::move(restored));
+}
+
+namespace {
+struct BIP39RecoveryTestingSetup : WalletTestingSetup {
+    BIP39RecoveryTestingSetup() : WalletTestingSetup(ChainType::REGTEST) {}
+};
+} // namespace
+
+BOOST_FIXTURE_TEST_CASE(bip39_wallet_rescans_historical_payment, BIP39RecoveryTestingSetup)
+{
+    m_args.ForceSetArg("-keypool", "1");
+    WalletContext context;
+    context.args = &m_args;
+    context.chain = m_node.chain.get();
+
+    const std::string mnemonic{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"};
+    const auto seed{bip39::MnemonicToSeed(mnemonic, "TREZOR")};
+    BOOST_REQUIRE(seed);
+    const std::span<const unsigned char> seed_span{seed->data(), seed->size()};
+
+    const uint64_t create_flags{WALLET_FLAG_DESCRIPTORS | WALLET_FLAG_BLANK_WALLET};
+    auto original{TestCreateWallet(std::make_unique<MockableSQLiteDatabase>(), context, create_flags)};
+    BOOST_REQUIRE(original);
+    auto original_interface{interfaces::MakeWallet(context, original)};
+    BOOST_REQUIRE(original_interface);
+    BOOST_REQUIRE(original_interface->initializeHDSeed(seed_span, /*rescan=*/false));
+
+    const auto original_destination{original_interface->getNewDestination(OutputType::BECH32, "")};
+    BOOST_REQUIRE(original_destination);
+
+    // Mine a mature coinbase, then send it to the BIP39 receive address.
+    const CKey mining_key{GenerateRandomKey()};
+    const CScript mining_script{GetScriptForRawPubKey(mining_key.GetPubKey())};
+    COutPoint spendable_coinbase;
+    for (int height = 1; height <= COINBASE_MATURITY; ++height) {
+        const COutPoint coinbase{MineBlock(m_node, {.coinbase_output_script = mining_script})};
+        BOOST_REQUIRE(!coinbase.IsNull());
+        if (height == 1) spendable_coinbase = coinbase;
+    }
+
+    const CTxOut coinbase_output{GetBlockSubsidy(1, Params().GetConsensus()), mining_script};
+    CMutableTransaction payment;
+    payment.vin.emplace_back(spendable_coinbase);
+    payment.vout.emplace_back(coinbase_output.nValue - DEFAULT_TRANSACTION_MAXFEE, GetScriptForDestination(*original_destination));
+
+    FillableSigningProvider keystore;
+    keystore.AddKey(mining_key);
+    std::map<COutPoint, Coin> coins;
+    coins[spendable_coinbase].out = coinbase_output;
+    std::map<int, bilingual_str> input_errors;
+    BOOST_REQUIRE(SignTransaction(payment, &keystore, coins, {.sighash_type = SIGHASH_ALL}, input_errors));
+
+    const uint256 payment_hash{payment.GetHash()};
+    std::string broadcast_error;
+    BOOST_REQUIRE(BroadcastTestSimpleSpend(*m_node.chain, *m_node.chainman, payment, broadcast_error));
+    const COutPoint payment_block{MineBlock(m_node, {.coinbase_output_script = mining_script})};
+    BOOST_REQUIRE(!payment_block.IsNull());
+
+    {
+        LOCK(original->cs_wallet);
+        BOOST_CHECK(original->mapWallet.contains(payment_hash));
+    }
+
+    // Create the restored wallet only after the payment is confirmed, so it
+    // can discover the transaction only by deriving the same keys and rescanning.
+    auto restored{TestCreateWallet(std::make_unique<MockableSQLiteDatabase>(), context, create_flags)};
+    BOOST_REQUIRE(restored);
+    auto restored_interface{interfaces::MakeWallet(context, restored)};
+    BOOST_REQUIRE(restored_interface);
+
+    SecureString wallet_passphrase{"test wallet passphrase"};
+    BOOST_REQUIRE(restored->EncryptWallet(wallet_passphrase));
+    BOOST_CHECK(restored->IsLocked());
+    BOOST_REQUIRE(restored->Unlock(wallet_passphrase));
+    BOOST_REQUIRE(restored_interface->initializeHDSeed(seed_span, /*rescan=*/true));
+    BOOST_CHECK(restored->Lock());
+    BOOST_CHECK(restored->IsLocked());
+
+    {
+        LOCK(restored->cs_wallet);
+        BOOST_CHECK(restored->mapWallet.contains(payment_hash));
+    }
+    BOOST_CHECK(restored_interface->isSpendable(*original_destination));
 
     original_interface.reset();
     restored_interface.reset();
