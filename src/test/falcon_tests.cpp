@@ -257,7 +257,7 @@ BOOST_AUTO_TEST_CASE(falcon_witness_v2_script_path_checkfalconsigverify)
     uint256 genesis;
     genesis.SetHex("0000000000000000000000000000000000000000000000000000000000001234");
 
-    const CScript witness_script = CScript() << OP_CHECKFALCONSIGVERIFY << OP_TRUE;
+    const CScript witness_script = CScript() << OP_CHECKFALCONSIG << OP_VERIFY << OP_CHECKFALCONSIGVERIFY << OP_TRUE;
     uint256 script_hash;
     CSHA256().Write(witness_script.data(), witness_script.size()).Finalize(script_hash.begin());
     const std::vector<unsigned char> program(script_hash.begin(), script_hash.end());
@@ -269,7 +269,7 @@ BOOST_AUTO_TEST_CASE(falcon_witness_v2_script_path_checkfalconsigverify)
     std::size_t signature_size{0};
     BOOST_REQUIRE(falcon::Sign(signature, signature_size, MakeUCharSpan(digest), secret_key));
     const std::vector<unsigned char> script_bytes(witness_script.begin(), witness_script.end());
-    const CScriptWitness witness{std::vector<std::vector<unsigned char>>{signature, public_key, script_bytes}};
+    const CScriptWitness witness{std::vector<std::vector<unsigned char>>{signature, public_key, signature, public_key, script_bytes}};
     MutableTransactionSignatureChecker checker(&tx, 0, amount, MissingDataBehavior::FAIL, genesis);
     const script_verify_flags flags = SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_FALCON;
 
@@ -279,7 +279,7 @@ BOOST_AUTO_TEST_CASE(falcon_witness_v2_script_path_checkfalconsigverify)
 
     auto altered_signature = signature;
     altered_signature.back() ^= 1;
-    const CScriptWitness bad_witness{std::vector<std::vector<unsigned char>>{altered_signature, public_key, script_bytes}};
+    const CScriptWitness bad_witness{std::vector<std::vector<unsigned char>>{signature, public_key, altered_signature, public_key, script_bytes}};
     BOOST_CHECK(!VerifyScript(CScript{}, script_pub_key, &bad_witness, flags, checker, &error));
     secret_key.Clear();
 }
