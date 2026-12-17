@@ -310,6 +310,7 @@ void CreateWalletActivity::restoreMnemonic()
         memory_cleanse(mnemonic_bytes.data(), mnemonic_bytes.size());
         entered.fill(QChar(0));
         normalized_mnemonic.fill(QChar(0));
+        entered_passphrase.fill(QChar(0));
         m_create_wallet_dialog->show();
         return;
     }
