@@ -129,6 +129,7 @@ Q_SIGNALS:
 
 private:
     bool prepareMnemonic();
+    void restoreMnemonic();
     void askPassphrase();
     void createWallet();
     void finish();
