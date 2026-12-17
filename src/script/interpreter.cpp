@@ -2068,6 +2068,9 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             }
             return set_success(serror);
         }
+    } else if (witversion == 2 && (flags & SCRIPT_VERIFY_FALCON) &&
+               (program.size() != 32 || is_p2sh)) {
+        return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WRONG_LENGTH);
     } else if (witversion == 2 && program.size() == 32 && !is_p2sh) {
         // Witness-v2 remains an upgradeable witness program until the dedicated
         // SCRIPT_VERIFY_FALCON deployment flag is enabled by chain parameters.
