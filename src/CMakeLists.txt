@@ -100,6 +100,7 @@ target_link_libraries(bitcoin_consensus
 
 if(ENABLE_FALCON)
   target_sources(bitcoin_consensus PRIVATE script/falcon_sighash.cpp)
+  target_compile_definitions(bitcoin_consensus PRIVATE ENABLE_FALCON)
 endif()
 
 if(WITH_ZMQ)
