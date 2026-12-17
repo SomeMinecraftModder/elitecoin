@@ -136,8 +136,9 @@ std::optional<SecureBytes> MnemonicToSeed(std::string_view normalized_mnemonic,
     std::array<unsigned char, 4> block_index{0, 0, 0, 1};
     std::array<unsigned char, SEED_SIZE> u{};
     std::array<unsigned char, SEED_SIZE> result{};
+    const auto* const mnemonic_key{reinterpret_cast<const unsigned char*>(normalized_mnemonic.data())};
 
-    CHMAC_SHA512(normalized_mnemonic.data(), normalized_mnemonic.size())
+    CHMAC_SHA512(mnemonic_key, normalized_mnemonic.size())
         .Write(reinterpret_cast<const unsigned char*>(salt.data()), salt.size())
         .Write(block_index.data(), block_index.size())
         .Finalize(u.data());
@@ -145,7 +146,7 @@ std::optional<SecureBytes> MnemonicToSeed(std::string_view normalized_mnemonic,
 
     for (unsigned int round = 1; round < PBKDF2_ROUNDS; ++round) {
         std::array<unsigned char, SEED_SIZE> next{};
-        CHMAC_SHA512(normalized_mnemonic.data(), normalized_mnemonic.size())
+        CHMAC_SHA512(mnemonic_key, normalized_mnemonic.size())
             .Write(u.data(), u.size()).Finalize(next.data());
         for (size_t i = 0; i < result.size(); ++i) result[i] ^= next[i];
         u = next;
