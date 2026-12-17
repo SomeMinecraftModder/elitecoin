@@ -86,6 +86,7 @@ WalletView::WalletView(WalletModel* wallet_model, const PlatformStyle* _platform
     connect(overviewPage, &OverviewPage::sendCoinsClicked, this, [this] { gotoSendCoinsPage(); });
     connect(overviewPage, &OverviewPage::receiveCoinsClicked, this, &WalletView::gotoReceiveCoinsPage);
     connect(overviewPage, &OverviewPage::miningClicked, this, &WalletView::gotoMiningPage);
+    connect(overviewPage, &OverviewPage::backupWalletClicked, this, &WalletView::backupWallet);
 
     connect(sendCoinsPage, &SendCoinsDialog::coinsSent, this, &WalletView::coinsSent);
     // Highlight transaction after send
@@ -238,6 +239,7 @@ void WalletView::backupWallet()
     else {
         Q_EMIT message(tr("Backup Successful"), tr("The wallet data was successfully saved to %1.").arg(filename),
             CClientUIInterface::MSG_INFORMATION);
+        overviewPage->recordWalletBackup();
     }
 }
 
