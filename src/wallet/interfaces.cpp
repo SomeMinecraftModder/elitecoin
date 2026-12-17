@@ -209,7 +209,7 @@ public:
                 return util::Unexpected{WalletError{WalletErrorCode::GenericError, _("Unable to begin wallet database transaction.")}};
             }
             try {
-                m_wallet->SetupDescriptorScriptPubKeyMans(batch, master_key);
+                m_wallet->SetupDescriptorScriptPubKeyMans(batch, master_key, /*creation_time=*/1);
             } catch (const std::exception& e) {
                 batch.TxnAbort();
                 return util::Unexpected{WalletError{WalletErrorCode::GenericError, Untranslated(e.what())}};
