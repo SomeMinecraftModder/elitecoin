@@ -287,10 +287,11 @@ void CreateWalletActivity::restoreMnemonic()
     m_create_wallet_dialog->hide();
 
     bool accepted{false};
-    const QString entered = QInputDialog::getMultiLineText(
+    QString entered = QInputDialog::getMultiLineText(
         m_parent_widget, tr("Restore wallet"),
         tr("Enter your BIP39 recovery words in the correct order:"), QString(), &accepted);
     if (!accepted) {
+        entered.fill(QChar(0));
         m_create_wallet_dialog->show();
         return;
     }
