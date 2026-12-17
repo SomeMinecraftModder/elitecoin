@@ -13,6 +13,7 @@
 
 #include <QFont>
 #include <QElapsedTimer>
+#include <QComboBox>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -21,6 +22,7 @@
 #include <QMetaObject>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QSignalBlocker>
 #include <QTimer>
 #include <QThread>
 #include <QUuid>
@@ -56,6 +58,7 @@ MiningPage::MiningPage(QWidget* parent)
       m_session_duration(new QLabel(tr("Not started"), this)),
       m_local_hashrate(new QLabel(tr("—"), this)),
       m_threads(new QSpinBox(this)),
+      m_preset(new QComboBox(this)),
       m_address(new QLineEdit(this)),
       m_generate_address_button(new QPushButton(tr("Generate wallet address"), this)),
       m_start_button(new QPushButton(tr("Start mining"), this)),
@@ -105,6 +108,34 @@ MiningPage::MiningPage(QWidget* parent)
     m_threads->setValue(0);
     m_threads->setToolTip(tr("Number of CPU mining workers. 0 automatically uses all logical processors."));
     mining_layout->addRow(tr("CPU mining threads (0 = auto)"), m_threads);
+
+    m_preset->addItem(tr("Eco"));
+    m_preset->addItem(tr("Balanced"));
+    m_preset->addItem(tr("Maximum performance"));
+    m_preset->addItem(tr("Custom"));
+    m_preset->setCurrentIndex(1);
+    m_preset->setToolTip(tr("Eco uses one worker, Balanced uses about half your logical processors, and Maximum performance uses up to 64 workers."));
+    mining_layout->addRow(tr("Mining preset"), m_preset);
+
+    connect(m_preset, &QComboBox::currentTextChanged, this, [this](const QString& preset_name) {
+        const int available = qBound(1, QThread::idealThreadCount(), 64);
+        int threads = m_threads->value();
+        if (preset_name == tr("Eco")) threads = 1;
+        else if (preset_name == tr("Balanced")) threads = qMax(1, available / 2);
+        else if (preset_name == tr("Maximum performance")) threads = available;
+        else return;
+
+        // Preset changes should not be mistaken for a manual thread-count edit.
+        const QSignalBlocker blocker(m_threads);
+        m_threads->setValue(threads);
+    });
+    connect(m_threads, qOverload<int>(&QSpinBox::valueChanged), this, [this](int) {
+        if (m_preset->currentIndex() != 3) m_preset->setCurrentIndex(3);
+    });
+    {
+        const QSignalBlocker blocker(m_threads);
+        m_threads->setValue(qMax(1, qBound(1, QThread::idealThreadCount(), 64) / 2));
+    }
 
     m_backend_notice->setWordWrap(true);
     m_backend_notice->setText(tr("Mining runs continuously until you press Stop. Stop requests cancellation inside the Yespower nonce-search loop. Closing the page or detaching the node also requests cancellation before waiting for the worker to exit."));
@@ -174,6 +205,7 @@ void MiningPage::setMiningUiState(bool mining)
     m_address->setEnabled(!mining);
     m_generate_address_button->setEnabled(!mining && m_wallet_model != nullptr);
     m_threads->setEnabled(!mining);
+    m_preset->setEnabled(!mining);
 }
 
 void MiningPage::startMining()
