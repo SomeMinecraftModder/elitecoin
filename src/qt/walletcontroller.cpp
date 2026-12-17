@@ -238,6 +238,7 @@ bool CreateWalletActivity::prepareMnemonic()
     m_use_bip39 = !m_create_wallet_dialog->isDisablePrivateKeysChecked() &&
                   !m_create_wallet_dialog->isMakeBlankWalletChecked() &&
                   !m_create_wallet_dialog->isExternalSignerChecked();
+    if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
     m_bip39_seed.clear();
     if (!m_use_bip39) return true;
 
@@ -273,6 +274,7 @@ bool CreateWalletActivity::prepareMnemonic()
     const bool backed_up = box.exec() == QMessageBox::Ok;
     memory_cleanse(mnemonic->data(), mnemonic->size());
     if (!backed_up) {
+        if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
         m_bip39_seed.clear();
         m_use_bip39 = false;
         return false;
@@ -428,6 +430,7 @@ void CreateWalletActivity::createWallet()
 }
 void CreateWalletActivity::finish()
 {
+    if (!m_bip39_seed.empty()) memory_cleanse(m_bip39_seed.data(), m_bip39_seed.size());
     m_bip39_seed.clear();
     if (!m_error_message.empty()) {
         QMessageBox::critical(m_parent_widget, tr("Create wallet failed"), QString::fromStdString(m_error_message.translated));
