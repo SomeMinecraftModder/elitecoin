@@ -157,7 +157,7 @@ WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const Ou
     } // no default case, so the compiler can warn about missing cases
     assert(!desc_prefix.empty());
 
-    // Elitecoin uses the registered/provisional SLIP-0044 coin type 1336
+    // Elitecoin uses its selected (provisional) SLIP-0044 coin type 1336
     // for all networks. Keeping the same coin type across mainnet and test
     // networks makes BIP39 recovery portable between network environments.
     desc_prefix += "/1336h";
