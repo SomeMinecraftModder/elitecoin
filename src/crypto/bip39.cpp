@@ -85,6 +85,14 @@ std::optional<std::string> EntropyToMnemonic(std::span<const unsigned char> entr
 
 std::optional<SecureBytes> MnemonicToEntropy(std::string_view mnemonic)
 {
+    // BIP39 seed derivation uses the exact normalized sentence. Reject leading,
+    // trailing, or repeated separators instead of accepting them as the same
+    // word sequence but deriving a different seed from the uncanonicalized text.
+    if (mnemonic.empty() || mnemonic.front() == ' ' || mnemonic.back() == ' ') return std::nullopt;
+    for (size_t i = 1; i < mnemonic.size(); ++i) {
+        if (mnemonic[i] == ' ' && mnemonic[i - 1] == ' ') return std::nullopt;
+    }
+
     const auto words{SplitWords(mnemonic)};
     if (words.size() != 12 && words.size() != 15 && words.size() != 18 &&
         words.size() != 21 && words.size() != 24) return std::nullopt;

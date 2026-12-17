@@ -24,6 +24,7 @@
 #include <wallet/wallet.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 
 #include <QApplication>

@@ -63,6 +63,14 @@ BOOST_AUTO_TEST_CASE(bip39_rejects_invalid_mnemonics)
     const std::string bad_checksum{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon above"};
     BOOST_CHECK(!bip39::MnemonicToEntropy(bad_checksum));
     BOOST_CHECK(!bip39::MnemonicToSeed(bad_checksum, "TREZOR"));
+
+    const std::string valid_mnemonic{"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"};
+    BOOST_CHECK(!bip39::MnemonicToEntropy(" " + valid_mnemonic));
+    BOOST_CHECK(!bip39::MnemonicToEntropy(valid_mnemonic + " "));
+    std::string repeated_separator{valid_mnemonic};
+    repeated_separator.insert(repeated_separator.find(' '), 1, ' ');
+    BOOST_CHECK(!bip39::MnemonicToEntropy(repeated_separator));
+    BOOST_CHECK(!bip39::MnemonicToSeed(repeated_separator, "TREZOR"));
 }
 
 BOOST_AUTO_TEST_CASE(bip39_seed_vector)
