@@ -14,7 +14,6 @@
 #error "ELITE requires liboqs built with Falcon-padded-512 enabled"
 #endif
 
-#include <algorithm>
 #include <memory>
 
 namespace falcon {
