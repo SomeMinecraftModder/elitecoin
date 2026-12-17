@@ -304,6 +304,9 @@ void CreateWalletActivity::restoreMnemonic()
            "Leave empty if you did not set one. A different passphrase creates a different wallet."),
         QLineEdit::Password, QString(), &accepted);
     if (!accepted) {
+        memory_cleanse(mnemonic_bytes.data(), mnemonic_bytes.size());
+        entered.fill(QChar(0));
+        normalized_mnemonic.fill(QChar(0));
         m_create_wallet_dialog->show();
         return;
     }
