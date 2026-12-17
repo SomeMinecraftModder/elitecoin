@@ -100,7 +100,7 @@ The program is the versioned Falcon public-key commitment. The interpreter check
 
 **Script path** — the final witness item is the script; preceding items are its initial stack. The program is SHA-256 of the script. The script runs with the dedicated Falcon witness-v2 signature version, where OP_CHECKFALCONSIG and OP_CHECKFALCONSIGVERIFY use the transaction digest below. There is no script tree or control-block format in this initial experimental version.
 
-The interpreter enforces at most 100 witness items, 2,048 bytes per item, 10,000 aggregate witness-item bytes, a 10,000-byte script limit, the existing stack limit, and at most four Falcon opcodes per script. These are preliminary hard bounds, not a substitute for the still-missing deterministic per-block Falcon verification-cost budget and benchmark-based limit.
+The interpreter enforces at most 100 witness items, 2,048 bytes per initial-stack item, a 10,000-byte final script item, 10,000 aggregate witness-item bytes, the existing stack limit, and at most four Falcon opcodes per script. These are preliminary hard bounds, not a substitute for the still-missing deterministic per-block Falcon verification-cost budget and benchmark-based limit.
 
 The key-path and script-path forms are deliberately distinguished by the exact key-path witness shape. Any other witness is interpreted as script-path form and must provide a final script whose hash matches the program.
 
