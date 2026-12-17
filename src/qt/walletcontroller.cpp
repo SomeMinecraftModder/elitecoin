@@ -383,16 +383,25 @@ void CreateWalletActivity::createWallet()
     const bool use_bip39 = m_use_bip39;
     const auto recovery_seed = m_bip39_seed;
     QTimer::singleShot(500ms, worker(), [this, name, flags, use_bip39, recovery_seed] {
-        SecureString no_passphrase;
-        auto wallet{node().walletLoader().createWallet(name, use_bip39 ? no_passphrase : m_passphrase, flags, m_warning_message)};
+        // Create the wallet encrypted from the outset when requested. Unlock it
+        // only for deterministic descriptor initialization, then lock it again.
+        auto wallet{node().walletLoader().createWallet(name, m_passphrase, flags, m_warning_message)};
 
         if (wallet) {
             if (use_bip39) {
-                auto initialized = (*wallet)->initializeHDSeed(recovery_seed);
-                if (!initialized) {
-                    m_error_message = initialized.error().message;
-                } else if (!m_passphrase.empty() && !(*wallet)->encryptWallet(m_passphrase)) {
-                    m_error_message = Untranslated("Wallet was created, but encryption failed. Do not use it until it has been secured.");
+                const bool relock_after_initialization = (*wallet)->isCrypted() && (*wallet)->isLocked();
+                if (relock_after_initialization) {
+                    auto unlocked = (*wallet)->unlock(m_passphrase);
+                    if (!unlocked) m_error_message = unlocked.error().message;
+                }
+
+                if (m_error_message.empty()) {
+                    auto initialized = (*wallet)->initializeHDSeed(recovery_seed);
+                    if (!initialized) m_error_message = initialized.error().message;
+                }
+
+                if (relock_after_initialization && !(*wallet)->lock() && m_error_message.empty()) {
+                    m_error_message = Untranslated("The wallet was initialized but could not be locked again.");
                 }
             }
 
