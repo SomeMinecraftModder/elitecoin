@@ -84,6 +84,17 @@ static bool BroadcastTestSimpleSpend(interfaces::Chain& chain, ChainstateManager
     return chain.broadcastTransaction(tx_ref, DEFAULT_TRANSACTION_MAXFEE, tx_feerate_limit, node::TxBroadcast::MEMPOOL_NO_BROADCAST, error);
 }
 
+BOOST_AUTO_TEST_CASE(elitecoin_bip84_descriptor_uses_coin_type_1336)
+{
+    CExtKey master_key;
+    master_key.SetSeed(std::array<std::byte, 32>{});
+
+    const auto descriptor{GenerateWalletDescriptor(master_key.Neuter(), OutputType::BECH32, /*internal=*/false, /*creation_time=*/1)};
+    BOOST_REQUIRE(descriptor.descriptor);
+    const std::string descriptor_string{descriptor.descriptor->ToString()};
+    BOOST_CHECK(descriptor_string.find("/84h/1336h/0h/0/*") != std::string::npos);
+}
+
 BOOST_AUTO_TEST_CASE(reject_invalid_descriptor_ranges)
 {
     const int height{*Assert(m_node.chain->getHeight())};
