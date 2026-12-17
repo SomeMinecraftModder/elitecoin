@@ -64,6 +64,7 @@ private:
     int m_network_peers{0};
     int m_sync_percentage{-1};
     void updateNetworkStatus();
+    void showNodeCenter();
     void updateWalletSafetyStatus();
 
     const PlatformStyle* m_platform_style;
