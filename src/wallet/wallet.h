@@ -106,7 +106,9 @@ void NotifyWalletLoaded(WalletContext& context, const std::shared_ptr<CWallet>& 
 std::unique_ptr<WalletDatabase> MakeWalletDatabase(const std::string& name, const DatabaseOptions& options, DatabaseStatus& status, bilingual_str& error);
 
 //! -fallbackfee default
-inline constexpr CAmount DEFAULT_FALLBACK_FEE = 0;
+// Default to 0.0001 ELITE/kvB (10 base units/vB) when fee estimation has no data.
+// This is above the 0.00001 ELITE/kvB wallet minimum while remaining configurable via -fallbackfee.
+inline constexpr CAmount DEFAULT_FALLBACK_FEE{10'000};
 //! -discardfee default
 inline constexpr CAmount DEFAULT_DISCARD_FEE{10'000};
 //! -mintxfee default
