@@ -839,6 +839,13 @@ La signature n’est possible qu’avec les adresses de type « legacy ».</tran
         <source>Verify messages to ensure they were signed with specified Elitecoin addresses</source>
         <translation>Vérifier les messages pour confirmer qu’ils ont été signés avec les adresses Elitecoin indiquées</translation>
     </message>
+    <message numerus="yes">
+        <source>%n active connection(s) to Elitecoin network.</source>
+        <translation>
+            <numerusform>%n connexion active au réseau Elitecoin.</numerusform>
+            <numerusform>%n connexions actives au réseau Elitecoin.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>CoinControlDialog</name>
