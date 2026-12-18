@@ -15,22 +15,16 @@ Elitecoin is an independent proof-of-work cryptocurrency based on the Bitcoin Co
 
 ### Important: connecting to the network
 
-**Automatic mainnet peer discovery is not configured yet.** The current mainnet parameters contain no DNS seed nodes. A fresh installation may therefore show zero peers and remain unsynchronized until you add a known, trusted ELITE node.
+Elitecoin automatically discovers mainnet peers through its DNS seed, `elite.webgarbage.fr`. A fresh installation can resolve the seed to available peers and begin connecting without requiring a manually configured node. Synchronization starts once a peer is reachable; ensure outbound TCP connections are permitted.
 
-If the project maintainer has provided you with a peer address, open the node's data directory and create or edit `elitecoin.conf` with:
-
-```ini
-addnode=YOUR_TRUSTED_PEER_HOST:19333
-```
-
-Replace the placeholder with a real peer address obtained directly from the project maintainer. Do not use random addresses from untrusted sources. Restart Elitecoin after changing the configuration, then check the connection count in the wallet or run:
+You can check the connection count and synchronization status in the wallet or run:
 
 ```sh
 bitcoin-cli getnetworkinfo
 bitcoin-cli getblockchaininfo
 ```
 
-The P2P port is TCP **19333**. If you do not have a trusted peer address, ask the project maintainer before proceeding; there is currently no public seed list to fall back on.
+The P2P port is TCP **19333**. You can still use `addnode` to connect to a specific peer when needed.
 
 ### Blockchain storage and synchronization
 
@@ -60,7 +54,7 @@ The node downloads and independently verifies blockchain data. Initial synchroni
 | P2P port | 19333 |
 | RPC port | 19332 |
 | Bech32 prefix | `elite` |
-| Mainnet DNS seeds | None configured |
+| Mainnet DNS seeds | `elite.webgarbage.fr` |
 
 Block 1 inherits the genesis proof-of-work target; ASERT anchors to block 1 and adjusts every subsequent block, avoiding a permanent startup-time offset if the first miner joins after genesis. The initial subsidy is distributed using integer arithmetic. The subsidies in blocks 1 through 1,051,200 sum to exactly 1,000 ELITE and are non-increasing. Tail emission begins at block height 1,051,201; the genesis block has no spendable subsidy. Transaction fees are additional to the block subsidy.
 
@@ -88,7 +82,7 @@ After building, start the node with:
 ./build/bin/bitcoin-cli getblockchaininfo
 ```
 
-The executable names are retained from the upstream build system. The default chain is ELITE mainnet. The default mainnet data directory is isolated under the Bitcoin data root at `elitecoin/`. Since no public seed nodes exist yet, connect nodes manually as described above.
+The executable names are retained from the upstream build system. The default chain is ELITE mainnet. The default mainnet data directory is isolated under the Bitcoin data root at `elitecoin/`. Mainnet nodes use the configured DNS seed for automatic peer discovery.
 
 For local RPC access, a configuration may include:
 
