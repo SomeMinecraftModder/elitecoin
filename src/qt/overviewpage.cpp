@@ -286,10 +286,6 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     auto* quick_actions = new QFrame(this);
     quick_actions->setObjectName(QStringLiteral("quickActionsCard"));
     quick_actions->setFrameShape(QFrame::StyledPanel);
-    quick_actions->setStyleSheet(QStringLiteral(
-        "QFrame#quickActionsCard { background-color: palette(base);"
-        " border: 1px solid palette(mid); border-radius: 8px; }"
-        "QFrame#quickActionsCard QLabel { border: none; background: transparent; }"));
 
     auto* quick_layout = new QVBoxLayout(quick_actions);
     quick_layout->setContentsMargins(14, 10, 14, 10);
@@ -336,10 +332,6 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     auto* safety_card = new QFrame(this);
     safety_card->setObjectName(QStringLiteral("walletSafetyCard"));
     safety_card->setFrameShape(QFrame::StyledPanel);
-    safety_card->setStyleSheet(QStringLiteral(
-        "QFrame#walletSafetyCard { background-color: palette(base);"
-        " border: 1px solid palette(mid); border-radius: 8px; }"
-        "QFrame#walletSafetyCard QLabel { border: none; background: transparent; }"));
 
     auto* safety_layout = new QVBoxLayout(safety_card);
     safety_layout->setContentsMargins(14, 10, 14, 10);
@@ -366,20 +358,10 @@ OverviewPage::OverviewPage(const PlatformStyle *platformStyle, QWidget *parent) 
     connect(backup_button, &QPushButton::clicked, this, &OverviewPage::backupWalletClicked);
     ui->topLayout->insertWidget(2, safety_card);
 
-    const QString card_style = QStringLiteral(
-        "QFrame {"
-        " background-color: palette(base);"
-        " border: 1px solid palette(mid);"
-        " border-radius: 8px;"
-        "}"
-        "QFrame QLabel { border: none; background: transparent; }"
-        "QFrame QPushButton { border: none; background: transparent; }");
     ui->frame->setFrameShape(QFrame::NoFrame);
     ui->frame->setFrameShadow(QFrame::Plain);
-    ui->frame->setStyleSheet(card_style);
     ui->frame_2->setFrameShape(QFrame::NoFrame);
     ui->frame_2->setFrameShadow(QFrame::Plain);
-    ui->frame_2->setStyleSheet(card_style);
 
     QFont section_font = ui->label_5->font();
     section_font.setBold(true);
