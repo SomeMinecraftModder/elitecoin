@@ -945,6 +945,62 @@ Il n’est possible de signer qu’avec les adresses de type « legacy ».</tr
         <source>Too many external signers found</source>
         <translation>Trop de signataires externes ont été trouvés</translation>
     </message>
+    <message>
+        <source>Recovery phrase error</source>
+        <translation>Erreur de phrase de récupération</translation>
+    </message>
+    <message>
+        <source>A recovery phrase could not be generated securely. No wallet was created.</source>
+        <translation>La phrase de récupération n’a pas pu être générée de manière sécurisée. Aucun portefeuille n’a été créé.</translation>
+    </message>
+    <message>
+        <source>The recovery phrase could not be converted into a wallet seed. No wallet was created.</source>
+        <translation>La phrase de récupération n’a pas pu être convertie en graine de portefeuille. Aucun portefeuille n’a été créé.</translation>
+    </message>
+    <message>
+        <source>Back up your recovery phrase</source>
+        <translation>Sauvegardez votre phrase de récupération</translation>
+    </message>
+    <message>
+        <source>Write down these 12 words in the correct order and keep them somewhere safe. </source>
+        <translation>Notez ces 12 mots dans le bon ordre et conservez-les dans un endroit sûr. </translation>
+    </message>
+    <message>
+        <source>I have written it down</source>
+        <translation>J’ai noté la phrase</translation>
+    </message>
+    <message>
+        <source>Restore wallet</source>
+        <translation>Restaurer le portefeuille</translation>
+    </message>
+    <message>
+        <source>Enter your BIP39 recovery words in the correct order:</source>
+        <translation>Saisissez vos mots de récupération BIP39 dans le bon ordre :</translation>
+    </message>
+    <message>
+        <source>BIP39 passphrase</source>
+        <translation>Phrase secrète BIP39</translation>
+    </message>
+    <message>
+        <source>Enter the optional BIP39 passphrase used when this wallet was created. </source>
+        <translation>Saisissez la phrase secrète BIP39 facultative utilisée lors de la création de ce portefeuille. </translation>
+    </message>
+    <message>
+        <source>Invalid recovery phrase</source>
+        <translation>Phrase de récupération invalide</translation>
+    </message>
+    <message>
+        <source>The words are not a valid English BIP39 mnemonic or the checksum is incorrect.</source>
+        <translation>Ces mots ne constituent pas une phrase mnémonique BIP39 anglaise valide ou leur somme de contrôle est incorrecte.</translation>
+    </message>
+    <message>
+        <source>Recovery unavailable</source>
+        <translation>Récupération indisponible</translation>
+    </message>
+    <message>
+        <source>Mnemonic recovery requires a standard descriptor wallet with private keys enabled. </source>
+        <translation>La récupération par phrase mnémonique nécessite un portefeuille à descripteurs standard avec les clés privées activées. </translation>
+    </message>
 </context>
 <context>
     <name>CreateWalletDialog</name>
@@ -1303,6 +1359,18 @@ Le processus de migration crée une sauvegarde du portefeuille avant migration. 
     <message>
         <source>Watchonly scripts have been migrated to a new wallet named '%1'.</source>
         <translation>Les scripts juste-regarder ont été migrés vers un nouveau portefeuille nommé « %1 ».</translation>
+    </message>
+    <message>
+        <source>The wallet was not loaded after migration. You can open it from the \&quot;File &gt; Open wallet\&quot; menu.</source>
+        <translation>Le portefeuille n’a pas été chargé après la migration. Vous pouvez l’ouvrir depuis le menu « Fichier &gt; Ouvrir un portefeuille ».</translation>
+    </message>
+    <message>
+        <source>Migrating the wallet will convert this wallet to one or more descriptor wallets. A new wallet backup will need to be made.\n</source>
+        <translation>La migration convertira ce portefeuille en un ou plusieurs portefeuilles à descripteurs. Une nouvelle sauvegarde du portefeuille devra être effectuée.\n</translation>
+    </message>
+    <message>
+        <source>Restoring the wallet will copy the backup file to the wallets directory and place it in the standard </source>
+        <translation>La restauration copiera le fichier de sauvegarde dans le répertoire des portefeuilles et le placera dans le répertoire standard </translation>
     </message>
 </context>
 <context>
@@ -4000,97 +4068,7 @@ Note : Les frais étant calculés par octet, un taux de frais de « 100 satoshi
         <translation>Unité d’affichage des montants. Cliquez pour choisir une autre unité.</translation>
     </message>
 </context>
-<context>
-    <name>WalletController</name>
-    <message>
-        <source>Are you sure you wish to close all wallets?</source>
-        <translation>Voulez-vous fermer tous les portefeuilles ?</translation>
-    </message>
-    <message>
-        <source>Are you sure you wish to close the wallet &lt;i&gt;%1&lt;/i&gt;?</source>
-        <translation>Voulez-vous fermer le portefeuille &lt;i&gt;%1&lt;/i&gt; ?</translation>
-    </message>
-    <message>
-        <source>Close all wallets</source>
-        <translation>Fermer tous les portefeuilles</translation>
-    </message>
-    <message>
-        <source>Close wallet</source>
-        <translation>Fermer le portefeuille</translation>
-    </message>
-    <message>
-        <source>Closing the wallet for too long can result in having to resync the entire chain if pruning is enabled.</source>
-        <translation>Fermer le portefeuille trop longtemps peut impliquer de devoir resynchroniser la chaîne entière si l’élagage est activé.</translation>
-    </message>
-    <message>
-        <source>Recovery phrase error</source>
-        <translation>Erreur de phrase de récupération</translation>
-    </message>
-    <message>
-        <source>A recovery phrase could not be generated securely. No wallet was created.</source>
-        <translation>La phrase de récupération n’a pas pu être générée de manière sécurisée. Aucun portefeuille n’a été créé.</translation>
-    </message>
-    <message>
-        <source>The recovery phrase could not be converted into a wallet seed. No wallet was created.</source>
-        <translation>La phrase de récupération n’a pas pu être convertie en graine de portefeuille. Aucun portefeuille n’a été créé.</translation>
-    </message>
-    <message>
-        <source>Back up your recovery phrase</source>
-        <translation>Sauvegardez votre phrase de récupération</translation>
-    </message>
-    <message>
-        <source>Write down these 12 words in the correct order and keep them somewhere safe. </source>
-        <translation>Notez ces 12 mots dans le bon ordre et conservez-les dans un endroit sûr. </translation>
-    </message>
-    <message>
-        <source>I have written it down</source>
-        <translation>J’ai noté la phrase</translation>
-    </message>
-    <message>
-        <source>Restore wallet</source>
-        <translation>Restaurer le portefeuille</translation>
-    </message>
-    <message>
-        <source>Enter your BIP39 recovery words in the correct order:</source>
-        <translation>Saisissez vos mots de récupération BIP39 dans le bon ordre :</translation>
-    </message>
-    <message>
-        <source>BIP39 passphrase</source>
-        <translation>Phrase secrète BIP39</translation>
-    </message>
-    <message>
-        <source>Enter the optional BIP39 passphrase used when this wallet was created. </source>
-        <translation>Saisissez la phrase secrète BIP39 facultative utilisée lors de la création de ce portefeuille. </translation>
-    </message>
-    <message>
-        <source>Invalid recovery phrase</source>
-        <translation>Phrase de récupération invalide</translation>
-    </message>
-    <message>
-        <source>The words are not a valid English BIP39 mnemonic or the checksum is incorrect.</source>
-        <translation>Ces mots ne constituent pas une phrase mnémonique BIP39 anglaise valide ou leur somme de contrôle est incorrecte.</translation>
-    </message>
-    <message>
-        <source>Recovery unavailable</source>
-        <translation>Récupération indisponible</translation>
-    </message>
-    <message>
-        <source>Mnemonic recovery requires a standard descriptor wallet with private keys enabled. </source>
-        <translation>La récupération par phrase mnémonique nécessite un portefeuille à descripteurs standard avec les clés privées activées. </translation>
-    </message>
-    <message>
-        <source>The wallet was not loaded after migration. You can open it from the \&quot;File &gt; Open wallet\&quot; menu.</source>
-        <translation>Le portefeuille n’a pas été chargé après la migration. Vous pouvez l’ouvrir depuis le menu « Fichier &gt; Ouvrir un portefeuille ».</translation>
-    </message>
-    <message>
-        <source>Migrating the wallet will convert this wallet to one or more descriptor wallets. A new wallet backup will need to be made.\n</source>
-        <translation>La migration convertira ce portefeuille en un ou plusieurs portefeuilles à descripteurs. Une nouvelle sauvegarde du portefeuille devra être effectuée.\n</translation>
-    </message>
-    <message>
-        <source>Restoring the wallet will copy the backup file to the wallets directory and place it in the standard </source>
-        <translation>La restauration copiera le fichier de sauvegarde dans le répertoire des portefeuilles et le placera dans le répertoire standard </translation>
-    </message>
-</context>
+
 <context>
     <name>WalletFrame</name>
     <message>
