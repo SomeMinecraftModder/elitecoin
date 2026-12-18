@@ -411,7 +411,7 @@ void BitcoinGUI::createActions()
     historyAction->setShortcut(QKeySequence(QStringLiteral("Alt+4")));
     tabGroup->addAction(historyAction);
 
-    miningAction = new QAction(platformStyle->SingleColorIcon(QStringLiteral(":/icons/mining")), tr("&Mining"), this);
+    miningAction = new QAction(platformStyle->SingleColorIcon(QIcon(QStringLiteral(":/icons/mining")) ), tr("&Mining"), this);
     miningAction->setStatusTip(tr("View mining and network proof-of-work statistics"));
     miningAction->setToolTip(miningAction->statusTip());
     miningAction->setCheckable(true);
