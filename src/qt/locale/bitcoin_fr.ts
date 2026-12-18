@@ -1800,6 +1800,118 @@ Le processus de migration crée une sauvegarde du portefeuille avant migration. 
         <source>Your current total balance</source>
         <translation>Votre solde total actuel</translation>
     </message>
+    <message>
+        <source>Elitecoin Node Center</source>
+        <translation>Centre du nœud Elitecoin</translation>
+    </message>
+    <message>
+        <source>Node and network health</source>
+        <translation>État du nœud et du réseau</translation>
+    </message>
+    <message>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
+        <source>Block height</source>
+        <translation>Hauteur de la blockchain</translation>
+    </message>
+    <message>
+        <source>Header height</source>
+        <translation>Hauteur des en-têtes</translation>
+    </message>
+    <message>
+        <source>Verification progress</source>
+        <translation>Progression de la vérification</translation>
+    </message>
+    <message>
+        <source>Peer connections</source>
+        <translation>Connexions aux pairs</translation>
+    </message>
+    <message>
+        <source>Network activity</source>
+        <translation>Activité réseau</translation>
+    </message>
+    <message>
+        <source>Mempool</source>
+        <translation>Mémoire des transactions (mempool)</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>Indisponible</translation>
+    </message>
+    <message>
+        <source>Loading blocks</source>
+        <translation>Chargement des blocs</translation>
+    </message>
+    <message>
+        <source>Synchronizing</source>
+        <translation>Synchronisation en cours</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>En fonctionnement</translation>
+    </message>
+    <message>
+        <source>%1 total (%2 inbound, %3 outbound)</source>
+        <translation>%1 au total (%2 entrantes, %3 sortantes)</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Actif</translation>
+    </message>
+    <message>
+        <source>Inactive</source>
+        <translation>Inactif</translation>
+    </message>
+    <message>
+        <source>%1 transactions</source>
+        <translation>%1 transactions</translation>
+    </message>
+    <message>
+        <source>Inspect synchronization, peer connections, mempool, and network traffic.</source>
+        <translation>Consultez la synchronisation, les connexions aux pairs, la mémoire des transactions et le trafic réseau.</translation>
+    </message>
+    <message>
+        <source>Wallet safety</source>
+        <translation>Sécurité du portefeuille</translation>
+    </message>
+    <message>
+        <source>Back up wallet</source>
+        <translation>Sauvegarder le portefeuille</translation>
+    </message>
+    <message>
+        <source>Checking wallet safety…</source>
+        <translation>Vérification de la sécurité du portefeuille…</translation>
+    </message>
+    <message>
+        <source>Wallet safety information is unavailable.</source>
+        <translation>Les informations relatives à la sécurité du portefeuille sont indisponibles.</translation>
+    </message>
+    <message>
+        <source>Keys: This wallet does not store private keys.</source>
+        <translation>Clés : ce portefeuille ne stocke pas de clés privées.</translation>
+    </message>
+    <message>
+        <source>Encryption: Not enabled. Anyone with access to this wallet file may be able to spend its funds.</source>
+        <translation>Chiffrement : désactivé. Toute personne ayant accès à ce fichier de portefeuille peut éventuellement dépenser ses fonds.</translation>
+    </message>
+    <message>
+        <source>Encryption: Enabled; the wallet is currently locked.</source>
+        <translation>Chiffrement : activé ; le portefeuille est actuellement verrouillé.</translation>
+    </message>
+    <message>
+        <source>Encryption: Enabled; the wallet is currently unlocked.</source>
+        <translation>Chiffrement : activé ; le portefeuille est actuellement déverrouillé.</translation>
+    </message>
+    <message>
+        <source>Backup history: No successful backup has been recorded by this installation. This does not mean that no backup exists.</source>
+        <translation>Historique des sauvegardes : cette installation n’a enregistré aucune sauvegarde réussie. Cela ne signifie pas qu’aucune sauvegarde n’existe.</translation>
+    </message>
+    <message>
+        <source>Last backup recorded by this installation: %1. The backup file is not checked automatically.</source>
+        <translation>Dernière sauvegarde enregistrée par cette installation : %1. Le fichier de sauvegarde n’est pas vérifié automatiquement.</translation>
+    </message>
 </context>
 <context>
     <name>PSBTOperationsDialog</name>
@@ -3910,6 +4022,74 @@ Note : Les frais étant calculés par octet, un taux de frais de « 100 satoshi
         <source>Closing the wallet for too long can result in having to resync the entire chain if pruning is enabled.</source>
         <translation>Fermer le portefeuille trop longtemps peut impliquer de devoir resynchroniser la chaîne entière si l’élagage est activé.</translation>
     </message>
+    <message>
+        <source>Recovery phrase error</source>
+        <translation>Erreur de phrase de récupération</translation>
+    </message>
+    <message>
+        <source>A recovery phrase could not be generated securely. No wallet was created.</source>
+        <translation>La phrase de récupération n’a pas pu être générée de manière sécurisée. Aucun portefeuille n’a été créé.</translation>
+    </message>
+    <message>
+        <source>The recovery phrase could not be converted into a wallet seed. No wallet was created.</source>
+        <translation>La phrase de récupération n’a pas pu être convertie en graine de portefeuille. Aucun portefeuille n’a été créé.</translation>
+    </message>
+    <message>
+        <source>Back up your recovery phrase</source>
+        <translation>Sauvegardez votre phrase de récupération</translation>
+    </message>
+    <message>
+        <source>Write down these 12 words in the correct order and keep them somewhere safe. </source>
+        <translation>Notez ces 12 mots dans le bon ordre et conservez-les dans un endroit sûr. </translation>
+    </message>
+    <message>
+        <source>I have written it down</source>
+        <translation>J’ai noté la phrase</translation>
+    </message>
+    <message>
+        <source>Restore wallet</source>
+        <translation>Restaurer le portefeuille</translation>
+    </message>
+    <message>
+        <source>Enter your BIP39 recovery words in the correct order:</source>
+        <translation>Saisissez vos mots de récupération BIP39 dans le bon ordre :</translation>
+    </message>
+    <message>
+        <source>BIP39 passphrase</source>
+        <translation>Phrase secrète BIP39</translation>
+    </message>
+    <message>
+        <source>Enter the optional BIP39 passphrase used when this wallet was created. </source>
+        <translation>Saisissez la phrase secrète BIP39 facultative utilisée lors de la création de ce portefeuille. </translation>
+    </message>
+    <message>
+        <source>Invalid recovery phrase</source>
+        <translation>Phrase de récupération invalide</translation>
+    </message>
+    <message>
+        <source>The words are not a valid English BIP39 mnemonic or the checksum is incorrect.</source>
+        <translation>Ces mots ne constituent pas une phrase mnémonique BIP39 anglaise valide ou leur somme de contrôle est incorrecte.</translation>
+    </message>
+    <message>
+        <source>Recovery unavailable</source>
+        <translation>Récupération indisponible</translation>
+    </message>
+    <message>
+        <source>Mnemonic recovery requires a standard descriptor wallet with private keys enabled. </source>
+        <translation>La récupération par phrase mnémonique nécessite un portefeuille à descripteurs standard avec les clés privées activées. </translation>
+    </message>
+    <message>
+        <source>The wallet was not loaded after migration. You can open it from the \&quot;File &gt; Open wallet\&quot; menu.</source>
+        <translation>Le portefeuille n’a pas été chargé après la migration. Vous pouvez l’ouvrir depuis le menu « Fichier &gt; Ouvrir un portefeuille ».</translation>
+    </message>
+    <message>
+        <source>Migrating the wallet will convert this wallet to one or more descriptor wallets. A new wallet backup will need to be made.\n</source>
+        <translation>La migration convertira ce portefeuille en un ou plusieurs portefeuilles à descripteurs. Une nouvelle sauvegarde du portefeuille devra être effectuée.\n</translation>
+    </message>
+    <message>
+        <source>Restoring the wallet will copy the backup file to the wallets directory and place it in the standard </source>
+        <translation>La restauration copiera le fichier de sauvegarde dans le répertoire des portefeuilles et le placera dans le répertoire standard </translation>
+    </message>
 </context>
 <context>
     <name>WalletFrame</name>
@@ -5401,6 +5581,54 @@ Essayez d’utiliser la version la plus récente du logiciel.
     <message>
         <source>Not started</source>
         <translation>Non démarré</translation>
+    </message>
+    <message>
+        <source>Computer hashrate</source>
+        <translation>Puissance de calcul de l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Auto (%1 threads)</source>
+        <translation>Automatique (%1 threads)</translation>
+    </message>
+    <message>
+        <source>Number of CPU mining workers. 0 automatically uses all logical processors.</source>
+        <translation>Nombre de threads de minage du processeur. 0 utilise automatiquement tous les processeurs logiques.</translation>
+    </message>
+    <message>
+        <source>CPU mining threads (0 = auto)</source>
+        <translation>Threads de minage du processeur (0 = auto)</translation>
+    </message>
+    <message>
+        <source>Eco</source>
+        <translation>Économie d’énergie</translation>
+    </message>
+    <message>
+        <source>Balanced</source>
+        <translation>Équilibré</translation>
+    </message>
+    <message>
+        <source>Maximum performance</source>
+        <translation>Performances maximales</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Personnalisé</translation>
+    </message>
+    <message>
+        <source>Eco uses one worker, Balanced uses about half your logical processors, and Maximum performance uses up to 64 workers.</source>
+        <translation>Le mode Économie d’énergie utilise un thread, le mode Équilibré environ la moitié de vos processeurs logiques et le mode Performances maximales jusqu’à 64 threads.</translation>
+    </message>
+    <message>
+        <source>Mining preset</source>
+        <translation>Préréglage de minage</translation>
+    </message>
+    <message>
+        <source>Measuring…</source>
+        <translation>Mesure en cours…</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>Indisponible</translation>
     </message>
 </context>
 <context>
