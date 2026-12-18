@@ -603,7 +603,7 @@ Signing is only possible with addresses of the type &apos;legacy&apos;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open a Elitecoin payment URI</source>
+        <source>Open an Elitecoin payment URI</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2001,7 +2001,7 @@ The migration process will create a backup of the wallet before migrating. This 
 <context>
     <name>PaymentServer</name>
     <message>
-        <source>&apos;Elitecoin://&apos; is not a valid URI. Use &apos;Elitecoin:&apos; instead.</source>
+        <source>The URI scheme is invalid. Use a valid Elitecoin payment URI.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2011,7 +2011,7 @@ If you are receiving this error you should request the merchant provide a BIP21 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cannot start Elitecoin: click-to-pay handler</source>
+        <source>Cannot start the Elitecoin payment handler</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2229,7 +2229,7 @@ If you are receiving this error you should request the merchant provide a BIP21 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Enter a Elitecoin address (e.g. %1)</source>
+        <source>Enter an Elitecoin address (e.g. %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
