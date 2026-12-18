@@ -11,6 +11,7 @@
 #include <prevector.h>
 #include <pubkey.h>
 #include <script/script.h>
+#include <script/falcon_sighash.h>
 #include <serialize.h>
 #include <span.h>
 #include <tinyformat.h>
@@ -407,6 +408,8 @@ static bool EvalChecksig(const valtype& sig, const valtype& pubkey, CScript::con
         return EvalChecksigPreTapscript(sig, pubkey, pbegincodehash, pend, flags, checker, sigversion, serror, success);
     case SigVersion::TAPSCRIPT:
         return EvalChecksigTapscript(sig, pubkey, execdata, flags, checker, sigversion, serror, success);
+    case SigVersion::WITNESS_V2:
+        return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
     case SigVersion::TAPROOT:
         // Key path spending in Taproot has no script, so this is unreachable.
         break;
@@ -425,7 +428,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
     static const valtype vchTrue(1, 1);
 
     // sigversion cannot be TAPROOT here, as it admits no script execution.
-    assert(sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0 || sigversion == SigVersion::TAPSCRIPT);
+    assert(sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0 || sigversion == SigVersion::TAPSCRIPT || sigversion == SigVersion::WITNESS_V2);
 
     CScript::const_iterator pc = script.begin();
     CScript::const_iterator pend = script.end();
@@ -435,10 +438,11 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
     ConditionStack vfExec;
     std::vector<valtype> altstack;
     set_error(serror, SCRIPT_ERR_UNKNOWN_ERROR);
-    if ((sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0) && script.size() > MAX_SCRIPT_SIZE) {
+    if ((sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0 || sigversion == SigVersion::WITNESS_V2) && script.size() > MAX_SCRIPT_SIZE) {
         return set_error(serror, SCRIPT_ERR_SCRIPT_SIZE);
     }
     int nOpCount = 0;
+    int nFalconSigOps = 0;
     bool fRequireMinimal = (flags & SCRIPT_VERIFY_MINIMALDATA) != 0;
     uint32_t opcode_pos = 0;
     execdata.m_codeseparator_pos = 0xFFFFFFFFUL;
@@ -457,7 +461,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
             if (vchPushValue.size() > MAX_SCRIPT_ELEMENT_SIZE)
                 return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
 
-            if (sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0) {
+            if (sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0 || sigversion == SigVersion::WITNESS_V2) {
                 // Note how OP_RESERVED does not count towards the opcode limit.
                 if (opcode > OP_16 && ++nOpCount > MAX_OPS_PER_SCRIPT) {
                     return set_error(serror, SCRIPT_ERR_OP_COUNT);
@@ -602,7 +606,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
                     break;
                 }
 
-                case OP_NOP1: case OP_NOP4: case OP_NOP5:
+                case OP_NOP1:
                 case OP_NOP6: case OP_NOP7: case OP_NOP8: case OP_NOP9: case OP_NOP10:
                 {
                     if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS)
@@ -1059,6 +1063,37 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
                     // Hash starts after the code separator
                     pbegincodehash = pc;
                     execdata.m_codeseparator_pos = opcode_pos;
+                }
+                break;
+
+                case OP_CHECKFALCONSIG:
+                case OP_CHECKFALCONSIGVERIFY:
+                {
+                    // These NOP4/NOP5 aliases acquire meaning only in the explicitly
+                    // enabled Falcon witness-v2 script version. In legacy scripts they
+                    // retain their historical NOP behavior.
+                    if (sigversion != SigVersion::WITNESS_V2) {
+                        if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS) {
+                            return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_NOPS);
+                        }
+                        break;
+                    }
+                    if (++nFalconSigOps > 4) return set_error(serror, SCRIPT_ERR_OP_COUNT);
+                    if (stack.size() < 2) return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
+                    const valtype& signature = stacktop(-2);
+                    const valtype& public_key = stacktop(-1);
+                    const CScript script_code(pbegincodehash, pend);
+                    const bool success =
+                        signature.size() == falcon::SIGNATURE_SIZE &&
+                        public_key.size() == falcon::PUBLIC_KEY_SIZE &&
+                        checker.CheckFalconSignature(signature, public_key, script_code);
+                    popstack(stack);
+                    popstack(stack);
+                    stack.push_back(success ? vchTrue : vchFalse);
+                    if (opcode == OP_CHECKFALCONSIGVERIFY) {
+                        if (success) popstack(stack);
+                        else return set_error(serror, SCRIPT_ERR_CHECKSIGVERIFY);
+                    }
                 }
                 break;
 
@@ -1756,6 +1791,27 @@ bool GenericTransactionSignatureChecker<T>::CheckSchnorrSignature(std::span<cons
 }
 
 template <class T>
+bool GenericTransactionSignatureChecker<T>::CheckFalconSignature(
+    std::span<const unsigned char> sig,
+    std::span<const unsigned char> pubkey,
+    const CScript& scriptCode) const
+{
+#ifdef ENABLE_FALCON
+    if (sig.size() != falcon::SIGNATURE_SIZE ||
+        pubkey.size() != falcon::PUBLIC_KEY_SIZE ||
+        amount < 0 || nIn >= txTo->vin.size() || m_chain_genesis.IsNull()) {
+        return false;
+    }
+    const CTransaction tx{*txTo};
+    const CTxOut spent_output{amount, scriptCode};
+    return falcon::VerifyTransactionSignature(
+        tx, nIn, spent_output, m_chain_genesis, sig, pubkey);
+#else
+    return false;
+#endif
+}
+
+template <class T>
 bool GenericTransactionSignatureChecker<T>::CheckLockTime(const CScriptNum& nLockTime) const
 {
     // There are two kinds of nLockTime: lock-by-blockheight
@@ -1869,10 +1925,12 @@ static bool ExecuteWitnessScript(std::vector<valtype> stack, const CScript& exec
         if (stack.size() > MAX_STACK_SIZE) return set_error(serror, SCRIPT_ERR_STACK_SIZE);
     }
 
-    // Disallow stack item size > MAX_SCRIPT_ELEMENT_SIZE in witness stack
+    // Falcon witness-v2 needs larger bounded elements for the fixed-size key and signature.
+    const size_t max_element_size = sigversion == SigVersion::WITNESS_V2 ? falcon::WITNESS_MAX_ITEM_BYTES : MAX_SCRIPT_ELEMENT_SIZE;
     for (const valtype& elem : stack) {
-        if (elem.size() > MAX_SCRIPT_ELEMENT_SIZE) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
+        if (elem.size() > max_element_size) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
     }
+    if (stack.size() > MAX_STACK_SIZE) return set_error(serror, SCRIPT_ERR_STACK_SIZE);
 
     // Run the script interpreter.
     if (!EvalScript(stack, exec_script, flags, checker, sigversion, execdata, serror)) return false;
@@ -2010,6 +2068,65 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
             }
             return set_success(serror);
         }
+    } else if (witversion == 2 && (flags & SCRIPT_VERIFY_FALCON) &&
+               (program.size() != 32 || is_p2sh)) {
+        return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WRONG_LENGTH);
+    } else if (witversion == 2 && program.size() == 32 && !is_p2sh) {
+        // Witness-v2 remains an upgradeable witness program until the dedicated
+        // SCRIPT_VERIFY_FALCON deployment flag is enabled by chain parameters.
+        if (!(flags & SCRIPT_VERIFY_FALCON)) {
+            if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM) {
+                return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM);
+            }
+            return set_success(serror);
+        }
+#ifndef ENABLE_FALCON
+        return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
+#else
+        if (stack.empty()) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WITNESS_EMPTY);
+        if (stack.size() > 100) return set_error(serror, SCRIPT_ERR_STACK_SIZE);
+        size_t witness_bytes{0};
+        for (size_t i = 0; i < stack.size(); ++i) {
+            // The final item is either the 897-byte key (key path) or the
+            // committed script (script path). Initial stack elements remain
+            // limited to the Falcon-specific 2,048-byte bound.
+            const size_t max_item_size = i + 1 == stack.size() ? MAX_SCRIPT_SIZE : falcon::WITNESS_MAX_ITEM_BYTES;
+            if (stack[i].size() > max_item_size ||
+                stack[i].size() > falcon::WITNESS_MAX_TOTAL_BYTES - witness_bytes) {
+                return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
+            }
+            witness_bytes += stack[i].size();
+        }
+
+        // Key path: <666-byte signature> <897-byte public key>.
+        if (stack.size() == falcon::WITNESS_ITEM_COUNT &&
+            stack[0].size() == falcon::SIGNATURE_SIZE &&
+            stack[1].size() == falcon::PUBLIC_KEY_SIZE) {
+            const uint256 key_commitment = falcon::PublicKeyCommitment(stack[1]);
+            if (!std::equal(key_commitment.begin(), key_commitment.end(), program.begin())) {
+                return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
+            }
+            const CScript key_path_script = CScript() << OP_2 << program;
+            if (!checker.CheckFalconSignature(stack[0], stack[1], key_path_script)) {
+                return set_error(serror, SCRIPT_ERR_EVAL_FALSE);
+            }
+            return set_success(serror);
+        }
+
+        // Script path: the final witness item is the script, committed directly
+        // by SHA256(script). The remaining witness items form its initial stack.
+        const valtype script = pop();
+        if (script.empty() || script.size() > MAX_SCRIPT_SIZE) {
+            return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WRONG_LENGTH);
+        }
+        exec_script = CScript(script.begin(), script.end());
+        uint256 script_hash;
+        CSHA256().Write(exec_script.data(), exec_script.size()).Finalize(script_hash.begin());
+        if (!std::equal(script_hash.begin(), script_hash.end(), program.begin())) {
+            return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
+        }
+        return ExecuteWitnessScript(std::move(stack), exec_script, flags, SigVersion::WITNESS_V2, checker, execdata, serror);
+#endif
     } else if (!is_p2sh && CScript::IsPayToAnchor(witversion, program)) {
         return true;
     } else {
@@ -2031,6 +2148,13 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     bool hadWitness = false;
 
     set_error(serror, SCRIPT_ERR_UNKNOWN_ERROR);
+
+    // Falcon witness validation depends on the normal witness and P2SH
+    // malleability checks. Refuse inconsistent caller-supplied flag sets.
+    if ((flags & SCRIPT_VERIFY_FALCON) &&
+        (!(flags & SCRIPT_VERIFY_WITNESS) || !(flags & SCRIPT_VERIFY_P2SH))) {
+        return set_error(serror, SCRIPT_ERR_WITNESS_UNEXPECTED);
+    }
 
     if ((flags & SCRIPT_VERIFY_SIGPUSHONLY) != 0 && !scriptSig.IsPushOnly()) {
         return set_error(serror, SCRIPT_ERR_SIG_PUSHONLY);
@@ -2143,8 +2267,28 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     return set_success(serror);
 }
 
-size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness)
+size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness, bool falcon_enabled)
 {
+    if (falcon_enabled && witversion == 2 && witprogram.size() == 32) {
+        if (witness.size() == falcon::WITNESS_ITEM_COUNT &&
+            witness[0].size() == falcon::SIGNATURE_SIZE &&
+            witness[1].size() == falcon::PUBLIC_KEY_SIZE) {
+            return 1;
+        }
+        if (witness.empty()) return 0;
+        const auto script_bytes = witness.back();
+        if (script_bytes.size() > MAX_SCRIPT_SIZE) return 0;
+        const CScript script(script_bytes.begin(), script_bytes.end());
+        size_t count{0};
+        auto pc = script.begin();
+        while (pc < script.end()) {
+            opcodetype opcode;
+            if (!script.GetOp(pc, opcode)) return 0;
+            if (opcode == OP_CHECKFALCONSIG || opcode == OP_CHECKFALCONSIGVERIFY) ++count;
+        }
+        return count;
+    }
+
     if (witversion == 0) {
         if (witprogram.size() == WITNESS_V0_KEYHASH_SIZE)
             return 1;
@@ -2170,7 +2314,7 @@ size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey,
     int witnessversion;
     std::vector<unsigned char> witnessprogram;
     if (scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram)) {
-        return WitnessSigOps(witnessversion, witnessprogram, witness);
+        return WitnessSigOps(witnessversion, witnessprogram, witness, flags & SCRIPT_VERIFY_FALCON);
     }
 
     if (scriptPubKey.IsPayToScriptHash() && scriptSig.IsPushOnly()) {
@@ -2182,7 +2326,7 @@ size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey,
         }
         CScript subscript(data.begin(), data.end());
         if (subscript.IsWitnessProgram(witnessversion, witnessprogram)) {
-            return WitnessSigOps(witnessversion, witnessprogram, witness);
+            return WitnessSigOps(witnessversion, witnessprogram, witness, flags & SCRIPT_VERIFY_FALCON);
         }
     }
 
@@ -2214,6 +2358,7 @@ const std::map<std::string, script_verify_flag_name>& ScriptFlagNamesToEnum()
         FLAG_NAME(DISCOURAGE_UPGRADABLE_PUBKEYTYPE),
         FLAG_NAME(DISCOURAGE_OP_SUCCESS),
         FLAG_NAME(DISCOURAGE_UPGRADABLE_TAPROOT_VERSION),
+        FLAG_NAME(FALCON),
     };
 #undef FLAG_NAME
     return g_names_to_enum;

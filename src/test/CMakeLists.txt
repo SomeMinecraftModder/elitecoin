@@ -178,6 +178,11 @@ target_link_libraries(test_bitcoin
   $<TARGET_NAME_IF_EXISTS:USDT::headers>
 )
 
+if(ENABLE_FALCON)
+  target_sources(test_bitcoin PRIVATE falcon_tests.cpp)
+  target_link_libraries(test_bitcoin PRIVATE OQS::oqs)
+endif()
+
 function(add_boost_test source_file)
   if(NOT EXISTS ${source_file})
     return()
