@@ -105,6 +105,16 @@ Il n’est possible de signer qu’avec les adresses de type « legacy ».</tr
         <source>These are your Bitcoin addresses for sending payments. Always check the amount and the receiving address before sending coins.</source>
         <translation>Ce sont vos adresses Bitcoin pour envoyer des paiements. Vérifiez toujours le montant et l’adresse du destinataire avant d’envoyer des pièces.</translation>
     </message>
+    <message>
+        <source>These are your Elitecoin addresses for receiving payments. Use the &apos;Create new receiving address&apos; button in the receive tab to create new addresses.
+Signing is only possible with addresses of the type &apos;legacy&apos;.</source>
+        <translation>Voici vos adresses Elitecoin pour recevoir des paiements. Utilisez le bouton « Créer une nouvelle adresse de réception » dans l’onglet Réception pour créer de nouvelles adresses.
+La signature n’est possible qu’avec les adresses de type « legacy ».</translation>
+    </message>
+    <message>
+        <source>These are your Elitecoin addresses for sending payments. Always check the amount and the receiving address before sending coins.</source>
+        <translation>Voici vos adresses Elitecoin pour envoyer des paiements. Vérifiez toujours le montant et l’adresse du destinataire avant d’envoyer des pièces.</translation>
+    </message>
 </context>
 <context>
     <name>AddressTableModel</name>
@@ -250,6 +260,14 @@ Il n’est possible de signer qu’avec les adresses de type « legacy ».</tr
     <message>
         <source>Your wallet is now encrypted. </source>
         <translation>Votre portefeuille est désormais chiffré. </translation>
+    </message>
+    <message>
+        <source>Remember that encrypting your wallet cannot fully protect your Elitecoins from being stolen by malware infecting your computer.</source>
+        <translation>N’oubliez pas que le chiffrement de votre portefeuille ne protège pas complètement vos Elitecoins contre le vol par un logiciel malveillant infectant votre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Warning: If you encrypt your wallet and lose your passphrase, you will &lt;b&gt;LOSE ALL OF YOUR Elitecoins&lt;/b&gt;!</source>
+        <translation>Attention : si vous chiffrez votre portefeuille et perdez votre phrase secrète, vous &lt;b&gt;PERDREZ TOUS VOS ELITECOINS&lt;/b&gt; !</translation>
     </message>
 </context>
 <context>
@@ -789,6 +807,38 @@ Il n’est possible de signer qu’avec les adresses de type « legacy ».</tr
         <source>Zoom</source>
         <translation>Zoomer</translation>
     </message>
+    <message>
+        <source>Load Partially Signed Elitecoin Transaction</source>
+        <translation>Charger une transaction Elitecoin partiellement signée</translation>
+    </message>
+    <message>
+        <source>Load Partially Signed Elitecoin Transaction from clipboard</source>
+        <translation>Charger une transaction Elitecoin partiellement signée depuis le presse-papiers</translation>
+    </message>
+    <message>
+        <source>Open an Elitecoin payment URI</source>
+        <translation>Ouvrir un URI de paiement Elitecoin</translation>
+    </message>
+    <message>
+        <source>Request payments (generates QR codes and Elitecoin payment URIs)</source>
+        <translation>Demander des paiements (génère des codes QR et des URI de paiement Elitecoin)</translation>
+    </message>
+    <message>
+        <source>Send coins to an Elitecoin address</source>
+        <translation>Envoyer des pièces à une adresse Elitecoin</translation>
+    </message>
+    <message>
+        <source>Show the %1 help message to get a list with possible Elitecoin command-line options</source>
+        <translation>Afficher l’aide de %1 pour obtenir la liste des options de ligne de commande d’Elitecoin</translation>
+    </message>
+    <message>
+        <source>Sign messages with your Elitecoin addresses to prove you own them</source>
+        <translation>Signer des messages avec vos adresses Elitecoin pour prouver que vous en êtes propriétaire</translation>
+    </message>
+    <message>
+        <source>Verify messages to ensure they were signed with specified Elitecoin addresses</source>
+        <translation>Vérifier les messages pour confirmer qu’ils ont été signés avec les adresses Elitecoin indiquées</translation>
+    </message>
 </context>
 <context>
     <name>CoinControlDialog</name>
@@ -1124,6 +1174,10 @@ Il n’est possible de signer qu’avec les adresses de type « legacy ».</tr
         <source>The label associated with this address list entry</source>
         <translation>L’étiquette associée à cette entrée de la liste d’adresses</translation>
     </message>
+    <message>
+        <source>The entered address &quot;%1&quot; is not a valid Elitecoin address.</source>
+        <translation>L’adresse saisie « %1 » n’est pas une adresse Elitecoin valide.</translation>
+    </message>
 </context>
 <context>
     <name>FreespaceChecker</name>
@@ -1249,6 +1303,14 @@ Il n’est possible de signer qu’avec les adresses de type « legacy ».</tr
     <message>
         <source>When you click OK, %1 will begin to download and process the full %4 block chain (%2 GB) starting with the earliest transactions in %3 when %4 initially launched.</source>
         <translation>Quand vous cliquerez sur Valider, %1 commencera à télécharger et à traiter l’intégralité de la chaîne de blocs %4 (%2 Go) en commençant par les transactions les plus anciennes de %3, lors du lancement initial de %4.</translation>
+    </message>
+    <message>
+        <source>%1 will download and store a copy of the Elitecoin blockchain.</source>
+        <translation>%1 va télécharger et stocker une copie de la blockchain Elitecoin.</translation>
+    </message>
+    <message>
+        <source>Elitecoin</source>
+        <translation>Elitecoin</translation>
     </message>
 </context>
 <context>
@@ -1435,6 +1497,14 @@ Le processus de migration crée une sauvegarde du portefeuille avant migration. 
         <source>calculating…</source>
         <translation>calcul…</translation>
     </message>
+    <message>
+        <source>Attempting to spend Elitecoins that are affected by not-yet-displayed transactions will not be accepted by the network.</source>
+        <translation>Toute tentative de dépense d’Elitecoins concernés par des transactions qui ne sont pas encore affichées sera refusée par le réseau.</translation>
+    </message>
+    <message>
+        <source>Recent transactions may not yet be visible, and therefore your wallet&apos;s balance might be incorrect. This information will be correct once your wallet has finished synchronizing with the Elitecoin network, as detailed below.</source>
+        <translation>Les transactions récentes peuvent ne pas être encore visibles ; le solde de votre portefeuille peut donc être incorrect. Ces informations seront à jour lorsque la synchronisation de votre portefeuille avec le réseau Elitecoin sera terminée, comme indiqué ci-dessous.</translation>
+    </message>
 </context>
 <context>
     <name>OpenURIDialog</name>
@@ -1450,6 +1520,10 @@ Le processus de migration crée une sauvegarde du portefeuille avant migration. 
     <message>
         <source>URI:</source>
         <translation>URI :</translation>
+    </message>
+    <message>
+        <source>Open Elitecoin payment URI</source>
+        <translation>Ouvrir un URI de paiement Elitecoin</translation>
     </message>
 </context>
 <context>
@@ -1806,6 +1880,18 @@ Le processus de migration crée une sauvegarde du portefeuille avant migration. 
         <source>none</source>
         <translation>aucune</translation>
     </message>
+    <message>
+        <source>Automatically open the Elitecoin client port on the router. This only works when your router supports PCP or NAT-PMP and it is enabled. The external port could be random.</source>
+        <translation>Ouvrir automatiquement le port du client Elitecoin sur le routeur. Cette fonction nécessite que votre routeur prenne en charge PCP ou NAT-PMP et que cette fonction soit activée. Le port externe peut être aléatoire.</translation>
+    </message>
+    <message>
+        <source>Connect to the Elitecoin network through a SOCKS5 proxy.</source>
+        <translation>Se connecter au réseau Elitecoin via un proxy SOCKS5.</translation>
+    </message>
+    <message>
+        <source>Connect to the Elitecoin network through a separate SOCKS5 proxy for Tor onion services.</source>
+        <translation>Se connecter au réseau Elitecoin via un proxy SOCKS5 distinct pour les services onion de Tor.</translation>
+    </message>
 </context>
 <context>
     <name>OptionsModel</name>
@@ -1980,6 +2066,10 @@ Le processus de migration crée une sauvegarde du portefeuille avant migration. 
         <source>Last backup recorded by this installation: %1. The backup file is not checked automatically.</source>
         <translation>Dernière sauvegarde enregistrée par cette installation : %1. Le fichier de sauvegarde n’est pas vérifié automatiquement.</translation>
     </message>
+    <message>
+        <source>The displayed information may be out of date. Your wallet automatically synchronizes with the Elitecoin network after a connection is established, but this process has not completed yet.</source>
+        <translation>Les informations affichées peuvent être obsolètes. Votre portefeuille se synchronise automatiquement avec le réseau Elitecoin après l’établissement d’une connexion, mais cette opération n’est pas encore terminée.</translation>
+    </message>
 </context>
 <context>
     <name>PSBTOperationsDialog</name>
@@ -2148,6 +2238,18 @@ If you are receiving this error you should request the merchant provide a BIP21 
     <message>
         <source>URI handling</source>
         <translation>Gestion des URI</translation>
+    </message>
+    <message>
+        <source>The URI scheme is invalid. Use a valid Elitecoin payment URI.</source>
+        <translation>Le schéma URI est invalide. Utilisez un URI de paiement Elitecoin valide.</translation>
+    </message>
+    <message>
+        <source>Cannot start the Elitecoin payment handler</source>
+        <translation>Impossible de démarrer le gestionnaire de paiements Elitecoin</translation>
+    </message>
+    <message>
+        <source>URI cannot be parsed! This can be caused by an invalid Elitecoin address or malformed URI parameters.</source>
+        <translation>Impossible d’analyser l’URI ! Cela peut être dû à une adresse Elitecoin invalide ou à des paramètres URI mal formés.</translation>
     </message>
 </context>
 <context>
@@ -2355,6 +2457,10 @@ If you are receiving this error you should request the merchant provide a BIP21 
     <message>
         <source>unknown</source>
         <translation>inconnue</translation>
+    </message>
+    <message>
+        <source>Enter an Elitecoin address (e.g. %1)</source>
+        <translation>Saisissez une adresse Elitecoin (par ex. %1)</translation>
     </message>
 </context>
 <context>
@@ -2867,6 +2973,10 @@ Pour plus de précisions sur cette console, tapez %6.
         <source>we selected the peer for high bandwidth relay</source>
         <translation>nous avons choisi le pair comme relais à haut débit</translation>
     </message>
+    <message>
+        <source>Network addresses that your Elitecoin node is currently using to communicate with other nodes.</source>
+        <translation>Adresses réseau actuellement utilisées par votre nœud Elitecoin pour communiquer avec les autres nœuds.</translation>
+    </message>
 </context>
 <context>
     <name>ReceiveCoinsDialog</name>
@@ -2991,6 +3101,10 @@ Pour plus de précisions sur cette console, tapez %6.
         <translation>Créez une demande de paiement à partager avec votre adresse ELITE. Le montant et le libellé sont facultatifs.</translation>
     </message>
 
+    <message>
+        <source>An optional message to attach to the payment request, which will be displayed when the request is opened. Note: The message will not be sent with the payment over the Elitecoin network.</source>
+        <translation>Message facultatif à joindre à la demande de paiement ; il sera affiché à l’ouverture de la demande. Remarque : ce message ne sera pas transmis avec le paiement sur le réseau Elitecoin.</translation>
+    </message>
 </context>
 <context>
     <name>ReceiveRequestDialog</name>
@@ -3447,6 +3561,26 @@ Note : Les frais étant calculés par octet, un taux de frais de « 100 satoshi
         <translation>Saisissez l’adresse ELITE du destinataire et le montant. Vérifiez les frais et le total avant de confirmer.</translation>
     </message>
 
+    <message>
+        <source>Creates a Partially Signed Elitecoin Transaction (PSBT) for use with e.g. an offline %1 wallet, or a PSBT-compatible hardware wallet.</source>
+        <translation>Crée une transaction Elitecoin partiellement signée (PSBT), utilisable par exemple avec un portefeuille %1 hors ligne ou un portefeuille matériel compatible PSBT.</translation>
+    </message>
+    <message>
+        <source>Please, review your transaction proposal. This will produce a Partially Signed Elitecoin Transaction (PSBT) which you can save or copy and then sign with e.g. an offline %1 wallet, or a PSBT-compatible hardware wallet.</source>
+        <translation>Veuillez vérifier votre proposition de transaction. Cela créera une transaction Elitecoin partiellement signée (PSBT), que vous pourrez enregistrer ou copier, puis signer par exemple avec un portefeuille %1 hors ligne ou un portefeuille matériel compatible PSBT.</translation>
+    </message>
+    <message>
+        <source>Please, review your transaction. You can create and send this transaction or create a Partially Signed Elitecoin Transaction (PSBT), which you can save or copy and then sign with, e.g., an offline %1 wallet, or a PSBT-compatible hardware wallet.</source>
+        <translation>Veuillez vérifier votre transaction. Vous pouvez créer et envoyer cette transaction ou créer une transaction Elitecoin partiellement signée (PSBT), que vous pourrez enregistrer ou copier, puis signer, par exemple avec un portefeuille %1 hors ligne ou un portefeuille matériel compatible PSBT.</translation>
+    </message>
+    <message>
+        <source>Warning: Invalid Elitecoin address</source>
+        <translation>Attention : adresse Elitecoin invalide</translation>
+    </message>
+    <message>
+        <source>When there is less transaction volume than space in the blocks, miners as well as relaying nodes may enforce a minimum fee. Paying only this minimum fee is just fine, but be aware that this can result in a never confirming transaction once there is more demand for Elitecoin transactions than the network can process.</source>
+        <translation>Lorsque le volume des transactions est inférieur à l’espace disponible dans les blocs, les mineurs ainsi que les nœuds relais peuvent imposer des frais minimums. Il est tout à fait possible de ne payer que ces frais minimums, mais sachez que votre transaction risque de ne jamais être confirmée si la demande de transactions Elitecoin dépasse la capacité de traitement du réseau.</translation>
+    </message>
 </context>
 <context>
     <name>SendCoinsEntry</name>
@@ -3505,6 +3639,18 @@ Note : Les frais étant calculés par octet, un taux de frais de « 100 satoshi
     <message>
         <source>Use available balance</source>
         <translation>Utiliser le solde disponible</translation>
+    </message>
+    <message>
+        <source>A message that was attached to the Elitecoin payment URI which will be stored with the transaction for your reference. Note: This message will not be sent over the Elitecoin network.</source>
+        <translation>Message joint à l’URI de paiement Elitecoin, qui sera conservé avec la transaction à titre de référence. Remarque : ce message ne sera pas transmis sur le réseau Elitecoin.</translation>
+    </message>
+    <message>
+        <source>The Elitecoin address to send the payment to</source>
+        <translation>Adresse Elitecoin à laquelle envoyer le paiement</translation>
+    </message>
+    <message>
+        <source>The fee will be deducted from the amount being sent. The recipient will receive less Elitecoins than you enter in the amount field. If multiple recipients are selected, the fee is split equally.</source>
+        <translation>Les frais seront déduits du montant envoyé. Le destinataire recevra moins d’Elitecoins que le montant saisi. Si plusieurs destinataires sont sélectionnés, les frais seront répartis équitablement.</translation>
     </message>
 </context>
 <context>
@@ -3666,6 +3812,26 @@ Note : Les frais étant calculés par octet, un taux de frais de « 100 satoshi
     <message>
         <source>You can sign messages/agreements with your legacy (P2PKH) addresses to prove you can receive bitcoins sent to them. Be careful not to sign anything vague or random, as phishing attacks may try to trick you into signing your identity over to them. Only sign fully-detailed statements you agree to.</source>
         <translation>Vous pouvez signer des messages ou des accords avec vos anciennes adresses (P2PKH) pour prouver que vous pouvez recevoir des bitcoins à ces dernières. Ne signer rien de vague ou au hasard, car des attaques d’hameçonnage pourraient essayer de vous faire signer avec votre identité afin de l’usurper. Ne signez que des déclarations entièrement détaillées et que vous acceptez.</translation>
+    </message>
+    <message>
+        <source>Sign the message to prove you own this Elitecoin address</source>
+        <translation>Signer le message pour prouver que vous possédez cette adresse Elitecoin</translation>
+    </message>
+    <message>
+        <source>The Elitecoin address the message was signed with</source>
+        <translation>Adresse Elitecoin utilisée pour signer le message</translation>
+    </message>
+    <message>
+        <source>The Elitecoin address to sign the message with</source>
+        <translation>Adresse Elitecoin avec laquelle signer le message</translation>
+    </message>
+    <message>
+        <source>Verify the message to ensure it was signed with the specified Elitecoin address</source>
+        <translation>Vérifier le message pour confirmer qu’il a été signé avec l’adresse Elitecoin indiquée</translation>
+    </message>
+    <message>
+        <source>You can sign messages/agreements with your legacy (P2PKH) addresses to prove you can receive Elitecoins sent to them. Be careful not to sign anything vague or random, as phishing attacks may try to trick you into signing your identity over to them. Only sign fully-detailed statements you agree to.</source>
+        <translation>Vous pouvez signer des messages ou des accords avec vos adresses legacy (P2PKH) afin de prouver que vous pouvez recevoir les Elitecoins qui y sont envoyés. Évitez de signer des contenus vagues ou aléatoires : des attaques par hameçonnage pourraient vous inciter à leur céder votre identité. Ne signez que des déclarations détaillées avec lesquelles vous êtes d’accord.</translation>
     </message>
 </context>
 <context>
