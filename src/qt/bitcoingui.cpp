@@ -1,8 +1,8 @@
-// Copyright (c) 2011-present The Elitecoin Core developers
+// Copyright (c) 2011-present The Bitcoin Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <Elitecoin-build-config.h>
+#include <bitcoin-build-config.h>
 
 #include <qt/bitcoingui.h>
 
@@ -76,7 +76,7 @@
  * Maximum gap between node time and block time used
  * for the "Catching up..." mode in GUI.
  *
- * Ref: https://github.com/Elitecoin/Elitecoin/pull/1026
+ * Ref: https://github.com/bitcoin/bitcoin/pull/1026
  */
 static constexpr int64_t MAX_BLOCK_TIME_GAP = 90 * 60;
 
