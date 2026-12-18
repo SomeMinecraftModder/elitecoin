@@ -364,6 +364,10 @@ La signature n’est possible qu’avec les adresses de type « legacy ».</tran
         <translation>&amp;Réduire</translation>
     </message>
     <message>
+        <source>&amp;Mining</source>
+        <translation>&amp;Minage</translation>
+    </message>
+    <message>
         <source>&amp;Overview</source>
         <translation>&amp;Vue d’ensemble</translation>
     </message>
@@ -1218,6 +1222,10 @@ La signature n’est possible qu’avec les adresses de type « legacy ».</tran
     <message>
         <source>Command-line options</source>
         <translation>Options de ligne de commande</translation>
+    </message>
+    <message>
+        <source>View mining and network proof-of-work statistics</source>
+        <translation>Afficher les statistiques de minage et de preuve de travail du réseau</translation>
     </message>
     </context>
 <context>
