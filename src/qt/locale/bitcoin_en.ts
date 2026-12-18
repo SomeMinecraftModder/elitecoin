@@ -686,8 +686,8 @@ Signing is only possible with addresses of the type &apos;legacy&apos;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Send coins to a Elitecoin address</source>
-        <translation>Send coins to a Elitecoin address</translation>
+        <source>Send coins to an Elitecoin address</source>
+        <translation>Send coins to an Elitecoin address</translation>
     </message>
     <message>
         <source>Sent transaction</source>
