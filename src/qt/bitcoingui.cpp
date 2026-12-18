@@ -88,6 +88,18 @@ static void ApplyElitecoinTheme(bool dark)
     const QString style = dark ? QStringLiteral(R"(
         QWidget { color: #e6eaf0; background-color: #171b24; }
         QMainWindow, QDialog { background-color: #171b24; }
+        /* Overview cards must use explicit theme colors, not the platform's
+           default palette (which may remain light after a runtime theme switch). */
+        QFrame#quickActionsCard, QFrame#walletSafetyCard,
+        QFrame#frame, QFrame#frame_2 {
+            background-color: #222a38; color: #e6eaf0;
+            border: 1px solid #354154; border-radius: 8px;
+        }
+        QFrame#quickActionsCard QLabel, QFrame#walletSafetyCard QLabel,
+        QFrame#frame QLabel, QFrame#frame_2 QLabel {
+            color: #e6eaf0; background: transparent; border: none;
+        }
+        QFrame#frame QPushButton { background: transparent; border: none; }
         QMenuBar { background: #1d2330; border-bottom: 1px solid #30394a; padding: 5px; }
         QMenuBar::item { padding: 7px 12px; border-radius: 6px; background: transparent; }
         QMenuBar::item:selected, QMenu::item:selected { background: #303d53; }
@@ -123,6 +135,16 @@ static void ApplyElitecoinTheme(bool dark)
     )") : QStringLiteral(R"(
         QWidget { color: #202938; background-color: #f5f7fb; }
         QMainWindow, QDialog { background-color: #f5f7fb; }
+        QFrame#quickActionsCard, QFrame#walletSafetyCard,
+        QFrame#frame, QFrame#frame_2 {
+            background-color: #ffffff; color: #202938;
+            border: 1px solid #dce3ed; border-radius: 8px;
+        }
+        QFrame#quickActionsCard QLabel, QFrame#walletSafetyCard QLabel,
+        QFrame#frame QLabel, QFrame#frame_2 QLabel {
+            color: #202938; background: transparent; border: none;
+        }
+        QFrame#frame QPushButton { background: transparent; border: none; }
         QMenuBar { background: #ffffff; border-bottom: 1px solid #e3e8f0; padding: 5px; }
         QMenuBar::item { padding: 7px 12px; border-radius: 6px; background: transparent; }
         QMenuBar::item:selected, QMenu::item:selected { background: #e8eef9; }
